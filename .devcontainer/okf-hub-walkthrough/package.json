@@ -2,7 +2,7 @@
   "name": "okf-hub-walkthrough",
   "displayName": "okf-memory-rs Hub Walkthrough",
   "description": "Get Started walkthrough: GitHub Copilot Chat using the okf-memory-rs hub as shared MCP memory.",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "publisher": "lsetiawan",
   "license": "BSD-3-Clause",
   "engines": {
@@ -88,11 +88,19 @@
             }
           },
           {
+            "id": "readReference",
+            "title": "Read the reference bundle",
+            "description": "Search a read-only bundle on the same hub, then try to change it and watch the hub refuse.\n[Open Copilot Chat](command:workbench.action.chat.open)",
+            "media": {
+              "markdown": "media/step7-reference.md"
+            }
+          },
+          {
             "id": "writeMemory",
             "title": "Write to it",
             "description": "Have Copilot record a concept of your own. Everyone else connected to the hub can find it right away.\n[Open Copilot Chat](command:workbench.action.chat.open)",
             "media": {
-              "markdown": "media/step7-write.md"
+              "markdown": "media/step8-write.md"
             }
           },
           {
@@ -100,7 +108,7 @@
             "title": "Edit the same concept at once",
             "description": "Everyone edits one shared concept from the same starting version. No edit is lost: each one is applied, merged, or kept as a conflict you can resolve.\n[Open Copilot Chat](command:workbench.action.chat.open)",
             "media": {
-              "markdown": "media/step8-collide.md"
+              "markdown": "media/step9-collide.md"
             }
           }
         ]

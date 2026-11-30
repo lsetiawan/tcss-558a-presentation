@@ -29,7 +29,8 @@ Steps:
    ```
 
 4. Follow the rest of the walkthrough: a hub check, starting the `okf-hub` MCP
-   server, and reading, writing, and colliding on shared concepts.
+   server, reading the shared `demo` bundle and the read-only `reference`
+   bundle, then writing and colliding on shared concepts.
 
 Prefer not to type the code in the Codespace? On GitHub's **New with options**
 page, fill in the recommended secrets `OKF_HUB_URL` and `OKF_HUB_TOKEN` (and
