@@ -1,0 +1,20 @@
+[workspace]
+authors = ["Don Setiawan"]
+channels = ["https://prefix.dev/conda-forge"] # prefix.dev mirror of conda-forge; don't also list "conda-forge" by name
+name = "tcss-558a-presentation"
+platforms = ["osx-arm64", "linux-64", "linux-aarch64"]
+version = "0.1.0"
+
+[environments]
+default = { features = ["okf"], solve-group = "default" } # okf agent-memory CLI
+
+[dependencies]
+
+[tasks]
+
+# OKF feature providing the `okf` agent-memory CLI
+[feature.okf.dependencies]
+okf-agent-memory = ">=0.6.0,<0.7"
+
+[feature.okf.tasks]
+memory-validate = { cmd = "okf validate knowledge --strict --drift", description = "Validate the knowledge/ OKF bundle (0 errors, 0 broken links, 0 orphans)" }

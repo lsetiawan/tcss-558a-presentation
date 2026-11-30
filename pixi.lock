@@ -1,0 +1,59 @@
+version: 7
+platforms:
+- name: linux-64
+  virtual-packages:
+  - __unix=0
+  - __linux=4.18
+  - __glibc=2.28
+  - __archspec=0=x86_64
+- name: linux-aarch64
+  virtual-packages:
+  - __unix=0
+  - __linux=4.18
+  - __glibc=2.28
+  - __archspec=0=aarch64
+- name: osx-arm64
+  virtual-packages:
+  - __unix=0
+  - __osx=13.0
+  - __archspec=0=m1
+environments:
+  default:
+    channels:
+    - url: https://prefix.dev/conda-forge/
+    packages:
+      linux-64:
+      - conda: https://prefix.dev/conda-forge/linux-64/okf-agent-memory-0.6.2-h643be8f_1.conda
+      linux-aarch64:
+      - conda: https://prefix.dev/conda-forge/linux-aarch64/okf-agent-memory-0.6.2-hb5cd7dd_1.conda
+      osx-arm64:
+      - conda: https://prefix.dev/conda-forge/osx-arm64/okf-agent-memory-0.6.2-hfb368cc_1.conda
+packages:
+- conda: https://prefix.dev/conda-forge/linux-64/okf-agent-memory-0.6.2-h643be8f_1.conda
+  sha256: 591a9aa9d0be86923e8a220b191f462ea3b352bc2c76c4d353dbbdc4eebcbf3b
+  md5: 0c32831fcef5aede7703af119c0d0481
+  depends:
+  - __glibc >=2.17,<3.0.a0
+  license: MIT
+  license_family: MIT
+  run_exports: {}
+  size: 3375948
+  timestamp: 1792520660796
+- conda: https://prefix.dev/conda-forge/linux-aarch64/okf-agent-memory-0.6.2-hb5cd7dd_1.conda
+  sha256: a110857be106c0d41465fbae6a7bcac14d3d6715696b4aa1b7d17b294562bc1a
+  md5: 5d71a314c341ec2c32e49a5bbc996207
+  license: MIT
+  license_family: MIT
+  run_exports: {}
+  size: 3040208
+  timestamp: 1792520655907
+- conda: https://prefix.dev/conda-forge/osx-arm64/okf-agent-memory-0.6.2-hfb368cc_1.conda
+  sha256: 54d06639d20ce185e7541787bdb521d1577f6a10b71b894b4395422dfa269dbb
+  md5: ba10fb0296c96ec6b49aa76bafee0a27
+  depends:
+  - __osx >=11.0
+  license: MIT
+  license_family: MIT
+  run_exports: {}
+  size: 3052999
+  timestamp: 1792520725916
