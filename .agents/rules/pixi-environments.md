@@ -14,8 +14,10 @@ pixi install     # idempotent; run before any other Pixi command
 
 ## Environments
 
-- **`default`** (feature `okf`): `okf-agent-memory` (>=0.6.0,<0.7), which
-  installs a binary named `okf`. Check it with `pixi run okf version`.
+- **`default`** (features `pre-commit`, `gh-cli`, `okf`): pre-commit (>=4.3.0),
+  the GitHub CLI `gh` (>=2.0.0), and `okf-agent-memory` (>=0.6.1,<0.7), which
+  installs a binary named `okf`. Check them with `pixi run gh --version` and
+  `pixi run okf version`.
 - **`presentation`** (feature `presentation`): Python and Node.js for Reveal.js
   decks under `presentations/<deck>/`.
   - `pixi run presentation-serve DECK [--port=N] [--open]` serves the deck at
@@ -24,11 +26,13 @@ pixi install     # idempotent; run before any other Pixi command
     `.presentation-build/DECK.pdf` (gitignored) with decktape 3.12.0 at
     1280x720. decktape comes through `npm exec`; it uses local Chrome (or
     `$CHROME_PATH`) and otherwise downloads Chromium.
-  - DECK is required. Both tasks run `scripts/presentation.sh`, copied from
-    the private course repo `cdcore09/tcss-558a`.
+  - DECK is required. Both tasks run `scripts/presentation.sh`, copied from the
+    private course repo `cdcore09/tcss-558a`.
 
 ## Tasks
 
+- `pre-commit-install`, `pre-commit`, `pre-commit-all`: see
+  [pre-commit-and-quality.md](pre-commit-and-quality.md)
 - `memory-validate`: `okf validate knowledge --strict --drift`
 - `presentation-serve`, `presentation-pdf`: see the `presentation` environment
 

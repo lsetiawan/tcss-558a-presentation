@@ -42,15 +42,19 @@ over the alternatives.
 
 The deck was copied from
 [`presentations/okf-memory-rs/`](https://github.com/cdcore09/tcss-558a/tree/main/presentations/okf-memory-rs)
-in the private course repo [cdcore09/tcss-558a](https://github.com/cdcore09/tcss-558a). The proposal and lecture
-sources below are in that repo.
+in the private course repo
+[cdcore09/tcss-558a](https://github.com/cdcore09/tcss-558a). The proposal and
+lecture sources below are in that repo.
 
-- Proposal: [`proposal/sections/`](https://github.com/cdcore09/tcss-558a/tree/main/proposal/sections) (§6.1, the division of work, is left out on
-  purpose).
+- Proposal:
+  [`proposal/sections/`](https://github.com/cdcore09/tcss-558a/tree/main/proposal/sections)
+  (§6.1, the division of work, is left out on purpose).
 - Evidence: okf-memory-rs milestones M9–M13 and PRs #104–#147, as of Nov 21.
   Results packages #92 and #95 are still open, so the deck shows "evidence so
   far" and "still to run" for each hypothesis.
-- Lectures: [`lectures/`](https://github.com/cdcore09/tcss-558a/tree/main/lectures) sessions 1–6.
+- Lectures:
+  [`lectures/`](https://github.com/cdcore09/tcss-558a/tree/main/lectures)
+  sessions 1–6.
 
 Codex made the images in `assets/img/`. The diagrams are drawn live with
 rough.js, the renderer behind Excalidraw's hand-drawn style.

@@ -6,16 +6,29 @@ platforms = ["osx-arm64", "linux-64", "linux-aarch64"]
 version = "0.1.0"
 
 [environments]
-default = { features = ["okf"], solve-group = "default" } # okf agent-memory CLI
+default = { features = ["pre-commit", "gh-cli", "okf"], solve-group = "default" } # pre-commit, GitHub CLI, and okf agent-memory CLI
 presentation = { features = ["presentation"], solve-group = "default" } # Serves the presentations/ Reveal.js decks and prints them to PDF with decktape
 
 [dependencies]
 
 [tasks]
 
+# GitHub CLI feature for interacting with GitHub from the command line
+[feature.gh-cli.dependencies]
+gh = ">=2.0.0"
+
+# Pre-commit feature for code quality and consistency
+[feature.pre-commit.dependencies]
+pre-commit = ">=4.3.0"
+
+[feature.pre-commit.tasks]
+pre-commit-install = { cmd = "pre-commit install", description = "Install pre-commit hooks in the git repository" }
+pre-commit-all = { cmd = "pre-commit run --all-files", description = "Run pre-commit checks on all files" }
+pre-commit = { cmd = "pre-commit run", description = "Run pre-commit checks on staged files" }
+
 # OKF feature providing the `okf` agent-memory CLI
 [feature.okf.dependencies]
-okf-agent-memory = ">=0.6.0,<0.7"
+okf-agent-memory = ">=0.6.1,<0.7"
 
 [feature.okf.tasks]
 memory-validate = { cmd = "okf validate knowledge --strict --drift", description = "Validate the knowledge/ OKF bundle (0 errors, 0 broken links, 0 orphans)" }
