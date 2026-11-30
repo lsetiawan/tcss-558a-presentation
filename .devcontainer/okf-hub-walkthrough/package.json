@@ -1,0 +1,99 @@
+{
+  "name": "okf-hub-walkthrough",
+  "displayName": "okf-memory-rs Hub Walkthrough",
+  "description": "Get Started walkthrough: GitHub Copilot Chat using the okf-memory-rs hub as shared MCP memory.",
+  "version": "0.1.0",
+  "publisher": "lsetiawan",
+  "license": "BSD-3-Clause",
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "main": "./extension.js",
+  "browser": "./extension.js",
+  "extensionKind": [
+    "ui",
+    "workspace"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "command": "okf-hub-walkthrough.openMcpConfig",
+        "title": "okf Hub Demo: Open .mcp.json"
+      }
+    ],
+    "walkthroughs": [
+      {
+        "id": "okfHubGetStarted",
+        "title": "okf-memory-rs Hub Demo",
+        "description": "Connect GitHub Copilot to a shared okf-memory-rs hub, then read, write, and collide on the same memory.",
+        "steps": [
+          {
+            "id": "environmentReady",
+            "title": "Environment ready",
+            "description": "The Codespace installed the tools and pointed Copilot at the hub from your Codespaces secrets. Everything runs on your own GitHub Copilot plan.\nCheck this step off and move on.",
+            "media": {
+              "markdown": "media/step1-environment.md"
+            }
+          },
+          {
+            "id": "copilotAgentMode",
+            "title": "Open Copilot Chat in Agent mode",
+            "description": "Sign in to GitHub Copilot if asked, then switch the chat mode picker to Agent. MCP tools are only used in Agent mode.\n[Open Copilot Chat](command:workbench.action.chat.open)",
+            "media": {
+              "markdown": "media/step2-agent-mode.md"
+            }
+          },
+          {
+            "id": "verifyHub",
+            "title": "Verify the hub",
+            "description": "Run the check: it confirms your secrets, the hub's health, your token, and the MCP tools, with a clear pass/fail.\n[Run verification](command:workbench.action.tasks.runTask?%22verify-hub%22)",
+            "media": {
+              "markdown": "media/step3-verify.md"
+            },
+            "completionEvents": [
+              "onCommand:workbench.action.tasks.runTask"
+            ]
+          },
+          {
+            "id": "startServer",
+            "title": "Start the okf-hub MCP server",
+            "description": "Open .mcp.json and start the okf-hub server, then confirm its tools show up in Chat's tools picker.\n[Open .mcp.json](command:okf-hub-walkthrough.openMcpConfig)",
+            "media": {
+              "markdown": "media/step4-start-server.md"
+            }
+          },
+          {
+            "id": "searchMemory",
+            "title": "Ask the shared memory",
+            "description": "Have Copilot search and read the hub's bundle.\n[Open Copilot Chat](command:workbench.action.chat.open)",
+            "media": {
+              "markdown": "media/step5-search.md"
+            }
+          },
+          {
+            "id": "writeMemory",
+            "title": "Write to it",
+            "description": "Have Copilot record a concept of your own. Everyone else connected to the hub can find it right away.\n[Open Copilot Chat](command:workbench.action.chat.open)",
+            "media": {
+              "markdown": "media/step6-write.md"
+            }
+          },
+          {
+            "id": "collide",
+            "title": "Edit the same concept at once",
+            "description": "Everyone edits one shared concept from the same starting version. No edit is lost: each one is applied, merged, or kept as a conflict you can resolve.\n[Open Copilot Chat](command:workbench.action.chat.open)",
+            "media": {
+              "markdown": "media/step7-collide.md"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

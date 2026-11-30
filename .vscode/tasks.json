@@ -1,0 +1,17 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "verify-hub",
+      "detail": "Check the okf-memory-rs hub: URL, token, and MCP tools",
+      "type": "shell",
+      "command": "pixi run hub-verify",
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true
+      },
+      "problemMatcher": []
+    }
+  ]
+}

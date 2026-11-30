@@ -34,6 +34,8 @@ pixi install     # idempotent; run before any other Pixi command
 - `pre-commit-install`, `pre-commit`, `pre-commit-all`: see
   [pre-commit-and-quality.md](pre-commit-and-quality.md)
 - `memory-validate`: `okf validate knowledge --strict --drift`
+- `hub-verify`: checks the okf-memory-rs hub named by `OKF_HUB_URL` (health,
+  token, MCP tools); used by the Codespaces walkthrough
 - `presentation-serve`, `presentation-pdf`: see the `presentation` environment
 
 ## Channels

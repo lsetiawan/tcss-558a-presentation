@@ -1,0 +1,44 @@
+{
+  "name": "okf-memory-rs hub demo (GitHub Copilot)",
+  "build": {
+    "dockerfile": "Dockerfile"
+  },
+  "customizations": {
+    "vscode": {
+      // GitHub Copilot only: models come from each user's own Copilot plan,
+      // so there is no model gateway or provider extension to configure.
+      "extensions": ["GitHub.copilot", "GitHub.copilot-chat"],
+      "settings": {
+        "files.watcherExclude": {
+          "**/.git/objects/**": true,
+          "**/.git/subtree-cache/**": true,
+          "**/node_modules/**": true,
+          "**/.pixi/**": true
+        }
+      }
+    }
+  },
+  // Codespaces asks for these when the Codespace is created. They become
+  // environment variables inside the container. write-mcp-config.sh turns
+  // them into .mcp.json; the token itself is never written to disk.
+  "secrets": {
+    "OKF_HUB_URL": {
+      "description": "Base URL of the okf-memory-rs hub for the demo (for example https://hub.example.org). Copilot connects to <URL>/mcp."
+    },
+    "OKF_HUB_TOKEN": {
+      "description": "Your bearer token for that hub. Sent as the Authorization header; never written to a file."
+    },
+    "OKF_HUB_BUNDLE": {
+      "description": "Optional. Hub bundle to use; defaults to demo."
+    }
+  },
+  "postCreateCommand": "bash .devcontainer/post-create.sh",
+  // Keep the "Setting up" screen until the pixi env is installed.
+  "waitFor": "postCreateCommand",
+  // Runs on every start, so a secret added or changed later takes effect
+  // after a Codespace restart without a rebuild.
+  "postStartCommand": "bash .devcontainer/write-mcp-config.sh",
+  // `code` only exists once VS Code attaches.
+  "postAttachCommand": "bash .devcontainer/install-walkthrough.sh",
+  "remoteUser": "vscode"
+}

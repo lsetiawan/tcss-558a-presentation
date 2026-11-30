@@ -18,6 +18,7 @@ course memory live in the private course repo `cdcore09/tcss-558a`, not here.
 
 ```
 .
+├── .devcontainer/               # Codespaces: pixi image, .mcp.json writer, hub walkthrough extension
 ├── .agents/
 │   ├── rules/                   # On-demand rules referenced by AGENTS.md
 │   └── skills/                  # User-invocable skills (/commit, /create-pr, /okf-memory, ...)
@@ -26,11 +27,13 @@ course memory live in the private course repo `cdcore09/tcss-558a`, not here.
 ├── .github/
 │   ├── pull_request_template.md # PR template (requires pre-commit checks)
 │   └── ISSUE_TEMPLATE/          # Issue forms (bug, feature)
+├── .vscode/tasks.json           # verify-hub task, used by the walkthrough
 ├── knowledge/                   # OKF project memory, managed by the okf CLI (okf-memory skill)
 ├── presentations/
 │   └── okf-memory-rs/           # Reveal.js deck copied from cdcore09/tcss-558a
 │       └── assets/vendor/       # Unmodified reveal.js and rough.js (excluded from pre-commit)
 ├── scripts/
+│   ├── hub-verify.sh            # Backs the hub-verify task
 │   └── presentation.sh          # Backs the presentation-serve and presentation-pdf tasks
 ├── .pre-commit-config.yaml      # Pre-commit hook configuration
 ├── .secrets.baseline            # detect-secrets baseline
@@ -42,7 +45,15 @@ course memory live in the private course repo `cdcore09/tcss-558a`, not here.
 └── README.md                    # Project readme
 ```
 
-Local PDF renders go to `.presentation-build/` (gitignored).
+Local PDF renders go to `.presentation-build/` (gitignored). In a Codespace,
+`.mcp.json` is generated from the `OKF_HUB_URL` secret and is gitignored too.
+
+## Codespaces hub demo
+
+The Codespace connects GitHub Copilot Chat to an okf-memory-rs hub that is
+deployed separately. Copilot is the only AI tool; it uses each attendee's own
+Copilot plan. The README's "Try the hub demo in Codespaces" section is the user
+guide, and its "How it's wired" section lists the moving parts.
 
 ## Continuous Integration & Validation
 

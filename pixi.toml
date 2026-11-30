@@ -12,6 +12,7 @@ presentation = { features = ["presentation"], solve-group = "default" } # Serves
 [dependencies]
 
 [tasks]
+hub-verify = { cmd = "bash scripts/hub-verify.sh", description = "Check the okf-memory-rs hub named by OKF_HUB_URL: health, token, and MCP tools" }
 
 # GitHub CLI feature for interacting with GitHub from the command line
 [feature.gh-cli.dependencies]
