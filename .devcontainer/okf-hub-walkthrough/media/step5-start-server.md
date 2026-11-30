@@ -10,5 +10,5 @@
    `okf_create`, `okf_update`, `okf_relate`, `okf_delete`, `okf_validate`,
    `okf_conflicts`, and `okf_resolve`.
 
-If the server fails to start, run the hub check from step 3 first. To see the
+If the server fails to start, run the hub check from step 4 first. To see the
 server's log, use **MCP: List Servers**, pick `okf-hub`, then **Show Output**.

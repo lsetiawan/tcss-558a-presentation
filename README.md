@@ -14,26 +14,27 @@ You need:
   education plan all work. Models and usage come from your own Copilot plan;
   there is no other gateway or API key. If your organization manages your
   Copilot seat, its policy must allow MCP servers.
-- **The hub URL and a token** from the presenter.
+- **The hub URL and the presentation code** from the presenter.
 
 Steps:
 
-1. Select **Open in GitHub Codespaces** above. On the create page, fill in the
-   recommended secrets:
-
-   | Secret           | Value                                         |
-   | ---------------- | --------------------------------------------- |
-   | `OKF_HUB_URL`    | The hub's base URL, for example `https://...` |
-   | `OKF_HUB_TOKEN`  | Your bearer token                             |
-   | `OKF_HUB_BUNDLE` | Optional; defaults to `demo`                  |
-
-   You can also add them later under GitHub **Settings > Codespaces > Secrets**
-   for this repository, then restart the Codespace.
-
+1. Select **Open in GitHub Codespaces** above, then **Create codespace**.
 2. Wait for setup to finish. The **okf-memory-rs Hub Demo** walkthrough opens on
-   its own (reopen it from **Help > Welcome**). It takes you through Agent mode,
-   a hub check, starting the `okf-hub` MCP server, and reading, writing, and
-   colliding on shared concepts.
+   its own (reopen it from **Help > Welcome**).
+3. At the **Enter the presentation code** step, type the code the presenter
+   shows (and the hub URL, if asked). Or run it from a terminal:
+
+   ```bash
+   pixi run hub-login
+   ```
+
+4. Follow the rest of the walkthrough: a hub check, starting the `okf-hub` MCP
+   server, and reading, writing, and colliding on shared concepts.
+
+Prefer not to type the code in the Codespace? On GitHub's **New with options**
+page, fill in the recommended secrets `OKF_HUB_URL` and `OKF_HUB_TOKEN` (and
+optionally `OKF_HUB_BUNDLE`, default `demo`) instead. They take precedence over
+`hub-login`.
 
 To check the connection from a terminal at any time:
 
@@ -43,13 +44,18 @@ pixi run hub-verify
 
 ### How it's wired
 
-- `.devcontainer/write-mcp-config.sh` runs on every start and writes a
-  gitignored `.mcp.json` with one HTTP MCP server, `okf-hub`, at
-  `$OKF_HUB_URL/mcp`. Its headers refer to `${OKF_HUB_TOKEN}` and
-  `${OKF_HUB_BUNDLE:-demo}`, which Copilot fills in from the Codespace's
-  environment, so the token is never written to a file.
-- `scripts/hub-verify.sh` checks the secrets, `/healthz`, the token, and the MCP
-  tool list.
+- `scripts/hub-login.sh` (`pixi run hub-login`) asks for the code, checks it
+  with the hub, and saves it with the URL to `~/.config/okf-hub/hub.env`
+  (owner-only, outside the repository).
+- `.devcontainer/write-mcp-config.sh` runs on every start and after `hub-login`.
+  It writes a gitignored, owner-only `.mcp.json` with one HTTP MCP server,
+  `okf-hub`, at `<hub URL>/mcp`. With the `OKF_HUB_TOKEN` secret, the
+  Authorization header refers to `${OKF_HUB_TOKEN}`, which Copilot fills in from
+  the environment, so the token stays out of files. With a code from
+  `hub-login`, the header holds the code itself, because a running VS Code
+  server can't pick up a new environment variable.
+- `scripts/hub-verify.sh` checks the URL, the code, `/healthz`, and the MCP tool
+  list.
 - `.devcontainer/okf-hub-walkthrough/` is the walkthrough extension, built and
   installed by `.devcontainer/install-walkthrough.sh` when VS Code attaches.
 

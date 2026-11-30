@@ -18,15 +18,16 @@
       }
     }
   },
-  // Codespaces asks for these when the Codespace is created. They become
-  // environment variables inside the container. write-mcp-config.sh turns
-  // them into .mcp.json; the token itself is never written to disk.
+  // Optional: Codespaces offers these on the "New with options" page. They
+  // become environment variables inside the container, and write-mcp-config.sh
+  // turns them into .mcp.json without writing the token to disk. Attendees can
+  // instead run `pixi run hub-login` (a walkthrough step) and type the code.
   "secrets": {
     "OKF_HUB_URL": {
-      "description": "Base URL of the okf-memory-rs hub for the demo (for example https://hub.example.org). Copilot connects to <URL>/mcp."
+      "description": "Optional. Base URL of the okf-memory-rs hub (for example https://hub.example.org). You can enter it later with pixi run hub-login."
     },
     "OKF_HUB_TOKEN": {
-      "description": "Your bearer token for that hub. Sent as the Authorization header; never written to a file."
+      "description": "Optional. The presentation code. You can enter it later with pixi run hub-login."
     },
     "OKF_HUB_BUNDLE": {
       "description": "Optional. Hub bundle to use; defaults to demo."

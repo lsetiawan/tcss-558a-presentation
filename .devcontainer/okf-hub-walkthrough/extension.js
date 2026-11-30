@@ -17,7 +17,7 @@ async function openMcpConfig() {
     await vscode.workspace.fs.stat(config);
   } catch {
     void vscode.window.showWarningMessage(
-      ".mcp.json doesn't exist yet. Set the OKF_HUB_URL and OKF_HUB_TOKEN Codespaces secrets and restart the Codespace, then run the hub check.",
+      '.mcp.json doesn\'t exist yet. Run the "Enter the presentation code" step (pixi run hub-login) first.',
     );
     return;
   }

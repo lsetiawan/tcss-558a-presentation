@@ -2,7 +2,7 @@
   "name": "okf-hub-walkthrough",
   "displayName": "okf-memory-rs Hub Walkthrough",
   "description": "Get Started walkthrough: GitHub Copilot Chat using the okf-memory-rs hub as shared MCP memory.",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "publisher": "lsetiawan",
   "license": "BSD-3-Clause",
   "engines": {
@@ -50,11 +50,22 @@
             }
           },
           {
+            "id": "enterCode",
+            "title": "Enter the presentation code",
+            "description": "Run the login task and type the code the presenter shows. It checks the code with the hub and points Copilot at it. Skip this if you entered the code as a Codespaces secret.\n[Enter the code](command:workbench.action.tasks.runTask?%22hub-login%22)",
+            "media": {
+              "markdown": "media/step3-enter-code.md"
+            },
+            "completionEvents": [
+              "onCommand:workbench.action.tasks.runTask"
+            ]
+          },
+          {
             "id": "verifyHub",
             "title": "Verify the hub",
-            "description": "Run the check: it confirms your secrets, the hub's health, your token, and the MCP tools, with a clear pass/fail.\n[Run verification](command:workbench.action.tasks.runTask?%22verify-hub%22)",
+            "description": "Run the check: it confirms the hub URL, your code, the hub's health, and the MCP tools, with a clear pass/fail.\n[Run verification](command:workbench.action.tasks.runTask?%22verify-hub%22)",
             "media": {
-              "markdown": "media/step3-verify.md"
+              "markdown": "media/step4-verify.md"
             },
             "completionEvents": [
               "onCommand:workbench.action.tasks.runTask"
@@ -65,7 +76,7 @@
             "title": "Start the okf-hub MCP server",
             "description": "Open .mcp.json and start the okf-hub server, then confirm its tools show up in Chat's tools picker.\n[Open .mcp.json](command:okf-hub-walkthrough.openMcpConfig)",
             "media": {
-              "markdown": "media/step4-start-server.md"
+              "markdown": "media/step5-start-server.md"
             }
           },
           {
@@ -73,7 +84,7 @@
             "title": "Ask the shared memory",
             "description": "Have Copilot search and read the hub's bundle.\n[Open Copilot Chat](command:workbench.action.chat.open)",
             "media": {
-              "markdown": "media/step5-search.md"
+              "markdown": "media/step6-search.md"
             }
           },
           {
@@ -81,7 +92,7 @@
             "title": "Write to it",
             "description": "Have Copilot record a concept of your own. Everyone else connected to the hub can find it right away.\n[Open Copilot Chat](command:workbench.action.chat.open)",
             "media": {
-              "markdown": "media/step6-write.md"
+              "markdown": "media/step7-write.md"
             }
           },
           {
@@ -89,7 +100,7 @@
             "title": "Edit the same concept at once",
             "description": "Everyone edits one shared concept from the same starting version. No edit is lost: each one is applied, merged, or kept as a conflict you can resolve.\n[Open Copilot Chat](command:workbench.action.chat.open)",
             "media": {
-              "markdown": "media/step7-collide.md"
+              "markdown": "media/step8-collide.md"
             }
           }
         ]

@@ -27,12 +27,14 @@ course memory live in the private course repo `cdcore09/tcss-558a`, not here.
 ├── .github/
 │   ├── pull_request_template.md # PR template (requires pre-commit checks)
 │   └── ISSUE_TEMPLATE/          # Issue forms (bug, feature)
-├── .vscode/tasks.json           # verify-hub task, used by the walkthrough
+├── .vscode/tasks.json           # hub-login and verify-hub tasks, used by the walkthrough
 ├── knowledge/                   # OKF project memory, managed by the okf CLI (okf-memory skill)
 ├── presentations/
 │   └── okf-memory-rs/           # Reveal.js deck copied from cdcore09/tcss-558a
 │       └── assets/vendor/       # Unmodified reveal.js and rough.js (excluded from pre-commit)
 ├── scripts/
+│   ├── hub-env.sh               # Hub URL/code settings shared by the hub scripts
+│   ├── hub-login.sh             # Backs the hub-login task (enter the presentation code)
 │   ├── hub-verify.sh            # Backs the hub-verify task
 │   └── presentation.sh          # Backs the presentation-serve and presentation-pdf tasks
 ├── .pre-commit-config.yaml      # Pre-commit hook configuration
@@ -46,7 +48,8 @@ course memory live in the private course repo `cdcore09/tcss-558a`, not here.
 ```
 
 Local PDF renders go to `.presentation-build/` (gitignored). In a Codespace,
-`.mcp.json` is generated from the `OKF_HUB_URL` secret and is gitignored too.
+`.mcp.json` is generated (by `pixi run hub-login` or from the `OKF_HUB_*`
+secrets) and is gitignored too.
 
 ## Codespaces hub demo
 

@@ -2,8 +2,21 @@
   "version": "2.0.0",
   "tasks": [
     {
+      "label": "hub-login",
+      "detail": "Enter the presentation code for the okf-memory-rs hub",
+      "type": "shell",
+      "command": "pixi run hub-login",
+      "presentation": {
+        "reveal": "always",
+        "focus": true,
+        "panel": "dedicated",
+        "clear": true
+      },
+      "problemMatcher": []
+    },
+    {
       "label": "verify-hub",
-      "detail": "Check the okf-memory-rs hub: URL, token, and MCP tools",
+      "detail": "Check the okf-memory-rs hub: URL, code, and MCP tools",
       "type": "shell",
       "command": "pixi run hub-verify",
       "presentation": {
