@@ -7,6 +7,7 @@ version = "0.1.0"
 
 [environments]
 default = { features = ["okf"], solve-group = "default" } # okf agent-memory CLI
+presentation = { features = ["presentation"], solve-group = "default" } # Serves the presentations/ Reveal.js decks and prints them to PDF with decktape
 
 [dependencies]
 
@@ -18,3 +19,12 @@ okf-agent-memory = ">=0.6.0,<0.7"
 
 [feature.okf.tasks]
 memory-validate = { cmd = "okf validate knowledge --strict --drift", description = "Validate the knowledge/ OKF bundle (0 errors, 0 broken links, 0 orphans)" }
+
+# Presentation feature: serve a presentations/ deck locally and print it to PDF
+[feature.presentation.dependencies]
+python = ">=3.12"
+nodejs = ">=22"
+
+[feature.presentation.tasks]
+presentation-serve = { cmd = "bash scripts/presentation.sh serve", description = "Serve a presentations/ deck at http://127.0.0.1:8558/ (args: DECK [--port=N] [--open])" }
+presentation-pdf = { cmd = "bash scripts/presentation.sh pdf", description = "Print a presentations/ deck to .presentation-build/DECK.pdf with decktape at 1280x720 (args: DECK [--open])" }

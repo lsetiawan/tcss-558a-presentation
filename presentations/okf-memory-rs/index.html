@@ -1,0 +1,1073 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>okf-memory-rs · TCSS 558</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Encode+Sans:wght@400;600;700;800;900&family=Encode+Sans+Compressed:wght@600;700&family=Open+Sans:ital,wght@0,400;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="assets/vendor/reveal.css" />
+    <link rel="stylesheet" href="assets/css/ssec-tokens.css" />
+    <link rel="stylesheet" href="assets/css/deck.css" />
+    <link rel="stylesheet" href="assets/css/slides.css" />
+  </head>
+  <body>
+    <div class="reveal">
+      <div class="slides">
+        <!-- ============================================================ 01 TITLE -->
+        <section
+          id="title"
+          data-slide="01-title"
+          aria-label="Title: okf-memory-rs"
+          class="dark art-fade"
+        >
+          <img class="art" src="assets/img/hero.jpg" alt="" />
+          <div class="over title-block">
+            <p class="eyebrow">
+              TCSS 558 · Applied Distributed Computing · Autumn 2026
+            </p>
+            <h1 class="hero">
+              Many agents,<br />one memory,<br />no lost writes<span
+                class="signature-rule"
+              ></span>
+            </h1>
+            <p class="lead">
+              okf-memory-rs: a Raft-replicated sequencer for shared AI agent
+              memory
+            </p>
+            <p class="presenter">
+              <span>Cordero Core</span> · <span>Landung (Don) Setiawan</span
+              ><br /><span class="muted"
+                >UW Scientific Software Engineering Center</span
+              >
+            </p>
+          </div>
+          <div class="angle-divider"></div>
+          <aside class="notes">
+            Agents increasingly share a memory: a bundle of Markdown concept
+            files in the Open Knowledge Format, served over MCP. The moment more
+            than one agent writes to it, from a laptop, an offline replica, or a
+            hosted assistant, it is a distributed system. This talk is about the
+            design choices we made, the lecture concept behind each one, and the
+            alternative we turned down.
+          </aside>
+        </section>
+
+        <!-- ============================================================ 02 THE BUG -->
+        <section
+          id="lost-write"
+          data-slide="02-lost-write"
+          aria-label="Demo: two agents, one file, one write lost"
+        >
+          <div class="accent-bar-left"></div>
+          <p class="eyebrow">The problem, live</p>
+          <h1 class="rule">Two agents. One file. Press play.</h1>
+
+          <div class="race" data-race>
+            <div class="race-agent" data-who="A">
+              <div class="who">Agent A <span class="muted">· laptop</span></div>
+              <div class="said mono" data-said="A">…</div>
+              <div class="ack" data-ack="A"></div>
+            </div>
+
+            <div class="race-file">
+              <div class="file-head mono">
+                people/ana.md <span class="ver" data-ver>v3</span>
+              </div>
+              <ul class="file-body mono" data-body>
+                <li>role: research engineer</li>
+                <li>team: SSEC</li>
+              </ul>
+              <div class="file-note" data-note aria-live="polite">&nbsp;</div>
+            </div>
+
+            <div class="race-agent" data-who="B">
+              <div class="who">Agent B <span class="muted">· hosted</span></div>
+              <div class="said mono" data-said="B">…</div>
+              <div class="ack" data-ack="B"></div>
+            </div>
+          </div>
+
+          <div class="race-controls">
+            <div class="btns" role="group" aria-label="Which system">
+              <button class="b" data-mode="upstream" aria-pressed="true">
+                Upstream okf
+              </button>
+              <button class="b" data-mode="ours" aria-pressed="false">
+                okf-memory-rs
+              </button>
+            </div>
+            <div class="btns">
+              <button class="b" data-step>Step ▸</button>
+              <button class="b" data-reset>Reset</button>
+            </div>
+            <div class="race-step mono" data-steplabel aria-live="polite">
+              0 / 3
+            </div>
+          </div>
+          <div class="lec-row">
+            <span class="lec"><span>L3 · concurrent events</span></span
+            ><span class="lec"><span>L5 · concurrent writes</span></span>
+          </div>
+          <aside class="notes">
+            Both agents read version 3. A appends a line and is acknowledged. B
+            appends a different line from the same stale read. Upstream, B's
+            whole-file write replaces A's: A was told "saved" and its write is
+            gone. We reported this upstream. In our system B sends an intent
+            that says "I read v3". The sequencer sees v4 is current, three-way
+            merges, and both lines survive. These are concurrent events in the
+            happens-before sense: neither read the other.
+          </aside>
+        </section>
+
+        <!-- ============================================================ 03 WHY DISTRIBUTED -->
+        <section
+          id="why-ds"
+          data-slide="03-why-ds"
+          aria-label="Why this is a distributed systems problem"
+          class="warm"
+        >
+          <div class="accent-bar-left"></div>
+          <p class="eyebrow">Why it's a distributed systems problem</p>
+          <h1 class="rule">Three kinds of writer, all at once</h1>
+          <div class="row why-row">
+            <div class="col why-diagram">
+              <svg
+                class="sketch"
+                data-sketch="writers"
+                viewBox="0 0 640 400"
+                width="640"
+                height="400"
+                role="img"
+                aria-label="Laptop agents that go offline, many agents on a workstation, and remote hosted agents all write the same bundle across an unreliable network"
+              ></svg>
+            </div>
+            <div class="col why-fallacies">
+              <p class="fall-h">What we can't assume</p>
+              <ul class="fallacies">
+                <li class="fragment" data-fragment-index="1">
+                  <s>The network is reliable</s>
+                  <span class="muted">→ laptops go offline</span>
+                </li>
+                <li class="fragment" data-fragment-index="2">
+                  <s>Latency is zero</s>
+                  <span class="muted">→ reads go stale</span>
+                </li>
+                <li class="fragment" data-fragment-index="3">
+                  <s>Topology doesn't change</s>
+                  <span class="muted">→ leaders fail</span>
+                </li>
+                <li class="fragment" data-fragment-index="4">
+                  <s>There is one clock</s>
+                  <span class="muted">→ no "last write"</span>
+                </li>
+              </ul>
+              <div class="lec-row">
+                <span class="lec"><span>L1 · 8 fallacies</span></span
+                ><span class="lec"><span>L1 · partial failure</span></span>
+              </div>
+            </div>
+          </div>
+          <aside class="notes">
+            Lecture 1: autonomous elements that should look like one coherent
+            system, with no global clock and partial failure. Our writers are
+            exactly that: a laptop agent that goes offline for hours, many
+            agents on one workstation, and hosted agents with no local state.
+            Every one of these fallacies turns into a bug if the memory assumes
+            it.
+          </aside>
+        </section>
+
+        <!-- ============================================================ 04 QUESTION -->
+        <section
+          id="question"
+          data-slide="04-question"
+          aria-label="Research question and the four guarantees"
+          class="dark rain"
+        >
+          <p class="eyebrow over">Research question</p>
+          <h1 class="over q-h">
+            Can a replicated sequencer make concurrent agent writes
+            <em>lossless</em>, even when its servers fail? At what cost?
+          </h1>
+          <div class="g-grid over">
+            <div class="g fragment">
+              <span class="g-k">G1</span><span class="g-v">No lost writes</span
+              ><span class="g-s"
+                >never overwritten by a write that didn't read it</span
+              >
+            </div>
+            <div class="g fragment">
+              <span class="g-k">G2</span><span class="g-v">Convergence</span
+              ><span class="g-s">same log position → same state</span>
+            </div>
+            <div class="g fragment">
+              <span class="g-k">G3</span
+              ><span class="g-v">Session guarantees</span
+              ><span class="g-s">monotonic reads/writes, RYW, WFR</span>
+            </div>
+            <div class="g fragment">
+              <span class="g-k">G4</span><span class="g-v">No resurrection</span
+              ><span class="g-s">a delete stays deleted</span>
+            </div>
+          </div>
+          <div class="angle-divider"></div>
+          <aside class="notes">
+            Four hypotheses back this: H1 correctness under faults, H2 most
+            baseline conflicts are false, H3 cost at 16+ agents, H4 availability
+            with 3 servers. The rest of the talk is the design that is meant to
+            deliver G1 through G4, then the evidence so far.
+          </aside>
+        </section>
+
+        <!-- ============================================================ 05 SECTION: DESIGN -->
+        <section
+          id="sec-design"
+          data-slide="05-sec-design"
+          aria-label="Section 1: Design decisions"
+          class="dark art-fade"
+        >
+          <img class="art" src="assets/img/log.jpg" alt="" />
+          <div class="over sec-block">
+            <p class="sec-num">01</p>
+            <h1 class="hero">
+              Design decisions<br />and the roads<br />not taken
+            </h1>
+          </div>
+          <div class="angle-divider"></div>
+        </section>
+
+        <!-- ============================================================ 06 ARCHITECTURE -->
+        <section
+          id="architecture"
+          data-slide="06-architecture"
+          aria-label="Architecture: click a component"
+        >
+          <div class="accent-bar-left"></div>
+          <p class="eyebrow">Architecture · click a part</p>
+          <h1 class="rule">Agents send intents. One log orders them.</h1>
+          <div class="arch">
+            <svg
+              class="sketch"
+              data-sketch="arch"
+              viewBox="0 0 760 470"
+              width="760"
+              height="470"
+              role="group"
+              aria-label="Architecture: laptop agent with okf-sync replica, workstation agents and remote agent call the okf-hub Raft group of three servers; okf-core computes every merge"
+            ></svg>
+            <div class="arch-info card" data-arch-info aria-live="polite">
+              <p class="eyebrow">okf-hub</p>
+              <h2 class="card-h">Three-server Raft group</h2>
+              <p>
+                The leader runs the bundle's <em>cell</em>: it checks each
+                intent and proposes it. A majority stores it before anyone hears
+                "committed."
+              </p>
+            </div>
+          </div>
+          <aside class="notes">
+            okf-core is pure logic with no I/O: one function applies an intent
+            to a bundle state. It compiles native and to WebAssembly, so the
+            same merge runs on a hub, a replica, or a Durable Object. okf-store
+            is Raft log storage and the bundle state machine on raft-rs and
+            SQLite. okf-hub runs three servers. okf-sync is the offline replica.
+          </aside>
+        </section>
+
+        <!-- ============================================================ 07 ORDER -->
+        <section
+          id="ordering"
+          data-slide="07-ordering"
+          aria-label="Decision: how to order writes. Compare four options"
+          class="warm"
+        >
+          <div class="accent-bar-left"></div>
+          <p class="eyebrow">Decision 1 · How do we know a write is stale?</p>
+          <h1 class="rule">Clocks can't tell us. A log can.</h1>
+          <div class="tabs" data-tabs="order">
+            <div class="btns" role="group" aria-label="Ordering scheme">
+              <button class="b" data-tab="wall" aria-pressed="true">
+                Wall clock (LWW)
+              </button>
+              <button
+                class="b"
+                role="tab"
+                data-tab="lamport"
+                aria-pressed="false"
+              >
+                Lamport
+              </button>
+              <button
+                class="b"
+                role="tab"
+                data-tab="vector"
+                aria-pressed="false"
+              >
+                Vector clocks
+              </button>
+              <button class="b" data-tab="log" aria-pressed="false">
+                One Raft log ★
+              </button>
+            </div>
+            <div class="tab-body">
+              <svg
+                class="sketch"
+                data-sketch="order"
+                viewBox="0 0 640 300"
+                width="640"
+                height="300"
+                role="group"
+                aria-label="Two writers' timelines with the stamps each scheme assigns"
+              ></svg>
+              <div
+                class="tab-verdict card"
+                data-tab-verdict
+                aria-live="polite"
+              ></div>
+            </div>
+          </div>
+          <aside class="notes">
+            Lecture 3. Wall clocks drift about 31 seconds a year, so
+            last-writer-wins on timestamps silently drops a write that came
+            later in real time. Lamport clocks give an order, but C(a) less than
+            C(b) doesn't mean a happened before b, so we still can't tell "I
+            read your write" from "we raced." Vector clocks do detect
+            concurrency, but every write carries one entry per writer, and
+            offline agents keep adding writers. Dynamo truncates them and loses
+            precision. Because Raft gives one total order, a concept's version
+            is one number, the sequence of the last write. "Did anyone write
+            since I read" is one comparison. The price: committing needs a
+            majority.
+          </aside>
+        </section>
+
+        <!-- ============================================================ 08 REPLICATION -->
+        <section
+          id="replication"
+          data-slide="08-replication"
+          aria-label="Decision: replicate the sequencer with Raft. Interactive cluster"
+          class="dark"
+        >
+          <div class="accent-bar-top"></div>
+          <p class="eyebrow">
+            Decision 2 · Who orders the log, and what if it dies?
+          </p>
+          <h1>Break the cluster. Try to lose a write.</h1>
+          <div class="row repl-row">
+            <div class="repl-opts">
+              <div class="opt">
+                <span class="v-bad">Primary-backup</span
+                ><span class="opt-why">one primary = one point of failure</span
+                ><span class="lec"><span>L6</span></span>
+              </div>
+              <div class="opt">
+                <span class="v-bad"
+                  >Quorum N<sub>W</sub>+N<sub>R</sub>&gt;N</span
+                ><span class="opt-why"
+                  >versions, but no single order to merge in</span
+                ><span class="lec"><span>L6</span></span>
+              </div>
+              <div class="opt">
+                <span class="v-bad">BFT (3f+1)</span
+                ><span class="opt-why"
+                  >our servers are trusted; 4 nodes buys nothing</span
+                ><span class="lec"><span>L6</span></span>
+              </div>
+              <div class="opt pick">
+                <span class="v-good">Raft (2f+1)</span
+                ><span class="opt-why"
+                  >fail-noisy safe; 3 servers mask 1 failure</span
+                ><span class="lec"><span>L5 · L6</span></span>
+              </div>
+            </div>
+            <div class="repl-sim">
+              <svg
+                class="sketch"
+                data-sketch="raft"
+                viewBox="0 0 560 380"
+                width="560"
+                height="380"
+                role="group"
+                aria-label="Three Raft servers. Click a server to crash or restart it."
+              ></svg>
+              <div class="btns sim-btns">
+                <button class="b" data-raft="write">Write</button>
+                <button class="b" data-raft="partition" aria-pressed="false">
+                  Partition leader
+                </button>
+                <button class="b" data-raft="reset">Reset</button>
+              </div>
+              <p class="sim-out mono" data-raft-out aria-live="polite">
+                click a server to crash it · then write
+              </p>
+            </div>
+          </div>
+          <aside class="notes">
+            Lecture 6's ladder. A primary is simple but a single point of
+            failure. Quorum reads and writes give versions but not one order to
+            merge against. BFT needs 3f+1 and assumes lying nodes; ours run in a
+            trusted environment, so Raft's 2f+1 is the right price. Demo: crash
+            one server, writes still commit. Crash two, nothing commits; that's
+            the CP choice. Partition the leader: it never acknowledges (504 then
+            421 after CheckQuorum), and the majority side elects a new leader.
+            This is the same behaviour as PR 112's process tests with SIGKILL
+            and SIGSTOP.
+          </aside>
+        </section>
+
+        <!-- ============================================================ 09 NO LOCKS -->
+        <section
+          id="no-locks"
+          data-slide="09-no-locks"
+          aria-label="Decision: no locks and no two-phase commit"
+        >
+          <div class="accent-bar-left"></div>
+          <p class="eyebrow">Decision 3 · Why not just take a lock?</p>
+          <h1 class="rule">An offline agent can't hold a lock</h1>
+          <svg
+            class="sketch locks"
+            data-sketch="locks"
+            viewBox="0 0 1120 380"
+            width="1120"
+            height="380"
+            role="img"
+            aria-label="Three panels: an offline laptop cannot reach a lock server; a lock lease expires in the middle of a long agent session; two-phase commit is unnecessary because one intent is one log entry"
+          ></svg>
+          <div class="lec-row">
+            <span class="lec"><span>L4 · centralized mutex</span></span
+            ><span class="lec"><span>L4 · token ring</span></span
+            ><span class="lec"><span>L4 · Ricart–Agrawala</span></span
+            ><span class="lec"><span>Book §8.5 · 2PC</span></span>
+          </div>
+          <aside class="notes">
+            Lecture 4's three mutual exclusion algorithms all need the requester
+            to talk to someone: the coordinator, the ring, or every peer. A
+            laptop on a plane can't. Leases fix lost lock holders, but an agent
+            session runs for tens of minutes; either the lease expires mid-edit
+            and work is lost, or it's long and blocks everyone. Two-phase commit
+            is for atomicity across several resource managers. Here one intent
+            is one log entry on one replicated state machine; there's nothing to
+            coordinate. So we let writers proceed optimistically and decide at
+            commit time, in log order.
+          </aside>
+        </section>
+
+        <!-- ============================================================ 10 EXACTLY ONCE -->
+        <section
+          id="exactly-once"
+          data-slide="10-exactly-once"
+          aria-label="Decision: exactly-once with idempotency keys. Interactive"
+          class="terminal"
+        >
+          <div class="accent-bar-top"></div>
+          <p class="eyebrow">Decision 4 · The reply got lost. Retry?</p>
+          <h1>Lose the reply. Count the writes.</h1>
+          <div class="row eo-row">
+            <div class="eo-sim">
+              <svg
+                class="sketch"
+                data-sketch="eo"
+                viewBox="0 0 700 380"
+                width="700"
+                height="380"
+                role="group"
+                aria-label="Sequence diagram between an agent, the leader, and followers; a reply is lost and the agent retries"
+              ></svg>
+            </div>
+            <div class="eo-side">
+              <div class="btns col-btns">
+                <button class="b" data-eo="key" aria-pressed="false">
+                  Idempotency key: off
+                </button>
+                <button class="b" data-eo="lost">Lose the reply</button>
+                <button class="b" data-eo="failover">
+                  Leader dies after commit
+                </button>
+              </div>
+              <div class="eo-count">
+                <span class="stat__number" data-eo-count>0</span
+                ><span class="stat__label">times applied</span>
+              </div>
+              <p class="eo-out" data-eo-out aria-live="polite">&nbsp;</p>
+              <div class="lec-row">
+                <span class="lec"><span>L2 · failure cases</span></span
+                ><span class="lec"><span>L2 · idempotence</span></span>
+              </div>
+            </div>
+          </div>
+          <aside class="notes">
+            Lecture 2: a lost reply is the case where resending is unsafe.
+            Exactly-once is at-least-once plus idempotence. Every intent carries
+            a key. The check that makes it exactly-once runs at apply time on
+            every server, not at the leader, because two copies of a retry can
+            both be in the log before either applies, or a successor leader can
+            re-propose. The key table is replicated state, so after a failover
+            the new leader answers the retry with the original sequence number.
+            PR 135 also binds each key to its payload: reuse a key with
+            different content and you get key_reused, not a fake success.
+          </aside>
+        </section>
+
+        <!-- ============================================================ 11 MERGE -->
+        <section
+          id="merge"
+          data-slide="11-merge"
+          aria-label="Decision: read context and structure-aware merge. Interactive"
+          class="warm"
+        >
+          <div class="accent-bar-left"></div>
+          <p class="eyebrow">Decision 5 · Every write says what it read</p>
+          <h1 class="rule">Concurrent ≠ conflicting</h1>
+          <div class="btns merge-btns" role="group" aria-label="Scenario">
+            <button class="b" data-merge="lines" aria-pressed="true">
+              Different lines
+            </button>
+            <button class="b" data-merge="tags" aria-pressed="false">
+              Both add a tag
+            </button>
+            <button class="b" data-merge="field" aria-pressed="false">
+              Same field, twice
+            </button>
+            <button class="b" data-merge="blind" aria-pressed="false">
+              No base_version
+            </button>
+          </div>
+          <div class="merge" data-merge-view>
+            <div class="m-col">
+              <p class="m-h">Base <span class="mono">v3</span></p>
+              <pre class="m-card" data-m="base"></pre>
+            </div>
+            <div class="m-col">
+              <p class="m-h">A · committed <span class="mono">v4</span></p>
+              <pre class="m-card" data-m="a"></pre>
+            </div>
+            <div class="m-col">
+              <p class="m-h">B · <span class="mono">base_version=3</span></p>
+              <pre class="m-card" data-m="b"></pre>
+            </div>
+            <div class="m-arrow" aria-hidden="true">→</div>
+            <div class="m-col m-result">
+              <p class="m-h" data-m-outcome>Result</p>
+              <pre class="m-card" data-m="out"></pre>
+            </div>
+          </div>
+          <div class="lec-row">
+            <span class="lec"
+              ><span>L3 · conflicts don't always need resolving</span></span
+            ><span class="lec"><span>L5 · causal vs concurrent</span></span>
+          </div>
+          <aside class="notes">
+            A shared write without a base version is refused (PR 111): a blind
+            write is exactly the read-modify-write that loses appends upstream.
+            With a base, a stale write is merged against the base kept in the
+            log: scalar fields take the side that changed, tags and links are
+            add/remove sets so both additions survive, prose gets a three-way
+            line merge. Only true overlaps become a preserved conflict, with its
+            own id, visible to readers until someone resolves it. Nothing is
+            silently dropped. Lecture 3's point: incomparable timestamps are a
+            conflict for the clock, not necessarily for the data.
+          </aside>
+        </section>
+
+        <!-- ============================================================ 12 DELETES -->
+        <section
+          id="deletes"
+          data-slide="12-deletes"
+          aria-label="Decision: death certificates so deletes stay deleted. Interactive"
+        >
+          <div class="accent-bar-left"></div>
+          <p class="eyebrow">Decision 6 · A delete is a write too</p>
+          <h1 class="rule">Delete it. Then watch it come back.</h1>
+          <div class="del" data-del>
+            <svg
+              class="sketch"
+              data-sketch="del"
+              viewBox="0 0 1120 300"
+              width="1120"
+              height="300"
+              role="group"
+              aria-label="Timeline: an offline replica edits a concept, the hub deletes it, then the replica syncs its stale edit"
+            ></svg>
+            <div class="row del-row">
+              <div class="btns">
+                <button class="b" data-del="cert" aria-pressed="false">
+                  Death certificates: off
+                </button>
+                <button class="b" data-del="play">Sync the replica ▸</button>
+              </div>
+              <p class="del-out" data-del-out aria-live="polite">&nbsp;</p>
+            </div>
+          </div>
+          <div class="lec-row">
+            <span class="lec"><span>Paper · Demers et al. 1987</span></span
+            ><span class="lec"><span>Paper · Dynamo 2007</span></span>
+          </div>
+          <aside class="notes">
+            Straight from the epidemic algorithms paper we reviewed: deleting an
+            item by just removing it lets an old copy spread it back. They
+            called the fix death certificates. Dynamo reports the same
+            resurrection in production. Our committed delete leaves a
+            certificate with its sequence number, in the replicated state and in
+            every snapshot. A stale edit or a stale delete against it becomes a
+            preserved conflict; a re-create must name the certificate as its
+            base.
+          </aside>
+        </section>
+
+        <!-- ============================================================ 13 CAP -->
+        <section
+          id="cap"
+          data-slide="13-cap"
+          aria-label="Decision: CP for commits, AP for replicas. Interactive partition"
+          class="dark"
+        >
+          <div class="accent-bar-top"></div>
+          <p class="eyebrow">Decision 7 · Where do we sit on CAP?</p>
+          <h1>Both: CP to commit, AP to keep working</h1>
+          <div class="row cap-row">
+            <div class="cap-sim">
+              <svg
+                class="sketch"
+                data-sketch="cap"
+                viewBox="0 0 700 360"
+                width="700"
+                height="360"
+                role="group"
+                aria-label="A laptop replica and the hub separated by a partition. The replica keeps serving reads and queuing writes; the hub keeps committing with its majority"
+              ></svg>
+              <div class="btns sim-btns">
+                <button class="b" data-cap="cut" aria-pressed="false">
+                  Cut the network
+                </button>
+                <button class="b" data-cap="write">Agent writes</button>
+                <button class="b" data-cap="heal">Heal</button>
+              </div>
+            </div>
+            <div class="cap-side">
+              <p class="sg-h">Four session guarantees…</p>
+              <div class="sg-grid">
+                <span class="sg">Monotonic reads</span
+                ><span class="sg">Monotonic writes</span>
+                <span class="sg">Read your writes</span
+                ><span class="sg">Writes follow reads</span>
+              </div>
+              <p class="sg-h sg-then fragment">…become one number</p>
+              <p class="sg-num mono fragment">
+                min_seq = <span data-cap-seq>3</span>
+              </p>
+              <p class="muted sg-note fragment">
+                a server catches up to it before it answers
+              </p>
+              <div class="lec-row">
+                <span class="lec"><span>Book §7.3 · client-centric</span></span
+                ><span class="lec"><span>L2 · persistent comm.</span></span>
+              </div>
+            </div>
+          </div>
+          <aside class="notes">
+            The offline replica answers reads from its local store and queues
+            writes: persistent asynchronous communication from lecture 2. That
+            half is available under partition. Committing needs the leader and a
+            majority, so each bundle has one linearizable order. Unlike Dynamo,
+            replicas never commit to each other while partitioned. Terry's
+            session guarantees normally need per-client read and write sets.
+            With one total order they collapse to one number: the highest
+            sequence the client has seen. The server waits until it reaches it,
+            or answers 503 behind (PR 120).
+          </aside>
+        </section>
+
+        <!-- ============================================================ 14 CLOCKS -->
+        <section
+          id="no-clocks"
+          data-slide="14-no-clocks"
+          aria-label="Decision: safety never reads a clock"
+          class="warm"
+        >
+          <div class="accent-bar-left"></div>
+          <p class="eyebrow">
+            Decision 8 · Failure detection without trusting time
+          </p>
+          <h1 class="rule">Skew every clock. Kill the leader.</h1>
+          <div class="row clocks-row">
+            <svg
+              class="sketch"
+              data-sketch="clocks"
+              viewBox="0 0 640 330"
+              width="640"
+              height="330"
+              role="img"
+              aria-label="Three servers with clocks skewed by plus twenty seconds, zero, and minus one hour"
+            ></svg>
+            <div class="clocks-side stack">
+              <div class="card fragment">
+                <h2 class="card-h">Reads: ReadIndex, not leases</h2>
+                <p>one heartbeat round proves we're still leader</p>
+              </div>
+              <div class="card fragment">
+                <h2 class="card-h">Timeouts can lie</h2>
+                <p>
+                  a slow leader looks dead → <strong>PreVote</strong> +
+                  <strong>CheckQuorum</strong>
+                </p>
+              </div>
+              <div class="card fragment">
+                <h2 class="card-h">Result</h2>
+                <p>
+                  same-key retry lands <strong>exactly once</strong> on every
+                  replica
+                </p>
+              </div>
+            </div>
+          </div>
+          <div class="lec-row">
+            <span class="lec"><span>L3 · clock drift</span></span
+            ><span class="lec"><span>L6 · fail-noisy</span></span
+            ><span class="lec"><span>L5 · leader election</span></span>
+          </div>
+          <aside class="notes">
+            Lecture 3 again: clocks drift, so lease-based reads that assume
+            bounded drift are a safety risk. ReadIndex costs a round trip but
+            assumes nothing about time. A heartbeat timeout is a fail-noisy
+            detector: it can suspect a leader that is only slow. PreVote and
+            CheckQuorum stop a flapping or cut-off node from forcing needless
+            elections, the role DynamoDB's gray-failure check plays. PR 112's
+            failover test runs with node clocks at plus 20 seconds, zero, and
+            minus one hour. The retried key appears exactly once on every
+            replica.
+          </aside>
+        </section>
+
+        <!-- ============================================================ 15 SECTION: EVIDENCE -->
+        <section
+          id="sec-evidence"
+          data-slide="15-sec-evidence"
+          aria-label="Section 2: Evidence so far"
+          class="dark art-fade"
+        >
+          <img class="art" src="assets/img/chaos-lab.jpg" alt="" />
+          <div class="over sec-block">
+            <p class="sec-num">02</p>
+            <h1 class="hero">Evidence so far:<br />try to break it</h1>
+          </div>
+          <div class="angle-divider"></div>
+        </section>
+
+        <!-- ============================================================ 16 MILESTONES -->
+        <section
+          id="milestones"
+          data-slide="16-milestones"
+          aria-label="Milestones M9 to M13. Click a milestone"
+        >
+          <div class="accent-bar-left"></div>
+          <p class="eyebrow">okf-memory-rs · milestones as of Nov 21</p>
+          <h1 class="rule">Where the build is</h1>
+          <svg
+            class="sketch"
+            data-sketch="timeline"
+            viewBox="0 0 1120 210"
+            width="1120"
+            height="210"
+            role="group"
+            aria-label="Timeline of milestones M9 through M13; click one for its pull requests"
+          ></svg>
+          <div class="ms-info card" data-ms-info aria-live="polite"></div>
+          <aside class="notes">
+            M9 closed on schedule: parity, durable Raft store, and the write
+            contract. M10's replica and harness are in; the results package is
+            open. M11's three-server group and replicated idempotency are
+            merged; the failover results are next. M12's E3 decision is in; the
+            Durable Object demo is open.
+          </aside>
+        </section>
+
+        <!-- ============================================================ 17 HARNESS -->
+        <section
+          id="harness"
+          data-slide="17-harness"
+          aria-label="How we test: fault harness and history checker"
+          class="terminal"
+        >
+          <div class="accent-bar-top"></div>
+          <p class="eyebrow">Method · test like an adversary</p>
+          <h1>Seed it, break it, record it, check it, replay it</h1>
+          <svg
+            class="sketch"
+            data-sketch="harness"
+            viewBox="0 0 1120 300"
+            width="1120"
+            height="300"
+            role="img"
+            aria-label="Pipeline: seeded workload, injected faults, recorded history, checker for G1 to G4, replay by seed and regression test"
+          ></svg>
+          <div class="row harness-row">
+            <div class="card neg fragment">
+              <h2 class="card-h">The checker must catch a broken build</h2>
+              <p>
+                <code>quorum-bypass</code> acks without a majority → the gate
+                must fail, and does: <code>minority_ack</code>,
+                <code>minority_read</code>
+              </p>
+            </div>
+            <div class="card neg fragment">
+              <h2 class="card-h">Crash between "durable" and "known"</h2>
+              <p>
+                kill <code>okf-sync</code> after-push · after-ack · before/after
+                pull commit, then reopen
+              </p>
+            </div>
+          </div>
+          <aside class="notes">
+            Why test rather than model-check: Raft's safety is proven and comes
+            from a library. The risk is in our write rules, merges, and replica
+            crash windows, and that code isn't in any spec. Every server and
+            replica runs in its own container. We SIGKILL, SIGSTOP, partition
+            with iptables, add delay and loss with tc netem, and a seeded proxy
+            drops, duplicates, delays, and reorders. Every operation goes into a
+            history, and an Elle-style checker verifies G1 to G4. A negative
+            control proves the checker isn't vacuous: a deliberately broken
+            build has to fail it with the specific violation kinds.
+          </aside>
+        </section>
+
+        <!-- ============================================================ 18 BUGS FOUND -->
+        <section
+          id="bugs"
+          data-slide="18-bugs"
+          aria-label="Bugs the harness found, each now a regression test"
+          class="warm"
+        >
+          <div class="accent-bar-left"></div>
+          <p class="eyebrow">The harness earned its keep</p>
+          <h1 class="rule">Four bugs it caught. Flip a card.</h1>
+          <div class="flip-grid">
+            <button class="flip" aria-pressed="false">
+              <span class="f-front"
+                ><span class="f-k">#113</span
+                ><span class="f-t"
+                  >Key reused → replayed as "applied"</span
+                ></span
+              ><span class="f-back"
+                >A different payload under an old key got the old answer,
+                letting a child erase another writer's edit.
+                <strong>Now: op must match or Invalid.</strong></span
+              >
+            </button>
+            <button class="flip" aria-pressed="false">
+              <span class="f-front"
+                ><span class="f-k">#145</span
+                ><span class="f-t">Merged parent → lines duplicated</span></span
+              ><span class="f-back"
+                >E1 W2 found 20, 46 and 9 duplicate markers.
+                <strong
+                  >Now: dependents rebase onto the landed version, or are
+                  refused.</strong
+                ></span
+              >
+            </button>
+            <button class="flip" aria-pressed="false">
+              <span class="f-front"
+                ><span class="f-k">#112</span
+                ><span class="f-t"
+                  >Snapshot too big → voter can't rejoin</span
+                ></span
+              ><span class="f-back"
+                >A ~392 KB snapshot exceeded the peer frame cap and was dropped
+                forever.
+                <strong
+                  >Now: digest-bound chunks, 6 chunks, 0 dropped.</strong
+                ></span
+              >
+            </button>
+            <button class="flip" aria-pressed="false">
+              <span class="f-front"
+                ><span class="f-k">#120</span
+                ><span class="f-t"
+                  >Empty hub → replica forgets the past</span
+                ></span
+              ><span class="f-back"
+                >A replica reopened on a fresh hub committed a child without its
+                parent.
+                <strong
+                  >Now: persisted watermark; hub answers 503 behind.</strong
+                ></span
+              >
+            </button>
+          </div>
+          <p class="muted bugs-foot">
+            Every failure found becomes a seeded regression test.
+          </p>
+          <aside class="notes">
+            These are the kinds of bugs that only show up between a durable
+            write and the in-memory state that describes it, which is why fault
+            tests reopen the process instead of only retrying.
+          </aside>
+        </section>
+
+        <!-- ============================================================ 19 NUMBERS -->
+        <section
+          id="numbers"
+          data-slide="19-numbers"
+          aria-label="Evidence in numbers"
+          class="dark rain"
+        >
+          <p class="eyebrow over">Numbers we already have</p>
+          <h1 class="over">Measured, not promised</h1>
+          <div class="stats over">
+            <div class="stat fragment">
+              <div class="stat__number">12,293</div>
+              <div class="stat__label">
+                identical MCP responses vs Go · 0 failed
+              </div>
+              <p class="stat__ctx">11 real bundles · 5,305 concepts</p>
+            </div>
+            <div class="stat fragment">
+              <div class="stat__number">0</div>
+              <div class="stat__label">
+                safety violations · E3 partition sweep
+              </div>
+              <p class="stat__ctx">27 cells × 5 seeds</p>
+            </div>
+            <div class="stat fragment">
+              <div class="stat__number">3–5</div>
+              <div class="stat__label">fsyncs for 48 concurrent writes</div>
+              <p class="stat__ctx">vs 96 appends unbatched</p>
+            </div>
+          </div>
+          <div class="card nogo over fragment">
+            <p>
+              <strong>E3 said don't build it:</strong> no partition cell had
+              conflicts that peer-to-peer commits (vector clocks) would avoid →
+              stretch goal <span class="v-bad">no-go</span>. The data picked the
+              simpler design.
+            </p>
+          </div>
+          <div class="angle-divider"></div>
+          <aside class="notes">
+            Parity: the Rust stdio server is a drop-in for the Go one for a
+            single writer; only the two documented divergences. E3: partitions
+            and heals with real replicas, every run checked by the oracles
+            before it counts. The median of avoidable conflicts was zero in
+            every cell, so dotted version vectors stay unbuilt. That's
+            provisional and on a synthetic workload. Batching: entries proposed
+            in one replication round are flushed together.
+          </aside>
+        </section>
+
+        <!-- ============================================================ 20 SCOREBOARD -->
+        <section
+          id="scoreboard"
+          data-slide="20-scoreboard"
+          aria-label="Hypotheses scoreboard: evidence so far and what is pending"
+        >
+          <div class="accent-bar-left"></div>
+          <p class="eyebrow">Hypotheses · click one</p>
+          <h1 class="rule">What's shown, what's pending</h1>
+          <div class="score" data-score>
+            <button class="h" data-h="h1" aria-pressed="true">
+              <span class="h-k">H1</span
+              ><span class="h-t">Correctness under faults</span
+              ><span class="v-wait">E1 · #92 #95</span>
+            </button>
+            <button class="h" data-h="h2" aria-pressed="false">
+              <span class="h-k">H2</span
+              ><span class="h-t">Most conflicts are false</span
+              ><span class="v-wait">E1 E4 · #92</span>
+            </button>
+            <button class="h" data-h="h3" aria-pressed="false">
+              <span class="h-k">H3</span
+              ><span class="h-t">Cost at 16+ agents</span
+              ><span class="v-wait">E2 · #92 #95</span>
+            </button>
+            <button class="h" data-h="h4" aria-pressed="false">
+              <span class="h-k">H4</span
+              ><span class="h-t">Availability, 3 servers</span
+              ><span class="v-wait">E5 · #95</span>
+            </button>
+          </div>
+          <div class="row score-row">
+            <div class="col card">
+              <p class="eyebrow">Evidence so far</p>
+              <ul class="ev" data-ev="now"></ul>
+            </div>
+            <div class="col card">
+              <p class="eyebrow">Still to run</p>
+              <ul class="ev" data-ev="next"></ul>
+            </div>
+            <div class="col card">
+              <p class="eyebrow">Refuted if</p>
+              <p class="refute" data-ev="refute"></p>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============================================================ 21 MAP -->
+        <section
+          id="course-map"
+          data-slide="21-course-map"
+          aria-label="Course concepts mapped to design decisions. Click a lecture"
+          class="warm"
+        >
+          <div class="accent-bar-left"></div>
+          <p class="eyebrow">What the course gave us</p>
+          <h1 class="rule">Every lecture shows up in the design</h1>
+          <div class="map">
+            <div class="map-lec btns" role="group" aria-label="Lectures">
+              <button class="b" data-lec="L1">L1 Overview</button>
+              <button class="b" data-lec="L2">L2 Communication</button>
+              <button class="b" data-lec="L3">L3 Time &amp; clocks</button>
+              <button class="b" data-lec="L4">L4 Coordination</button>
+              <button class="b" data-lec="L5">
+                L5 Election &amp; replication
+              </button>
+              <button class="b" data-lec="L6">L6 Consistency &amp; FT</button>
+              <button class="b" data-lec="P">Papers</button>
+            </div>
+            <svg
+              class="sketch"
+              data-sketch="map"
+              viewBox="0 0 760 430"
+              width="760"
+              height="430"
+              role="group"
+              aria-label="Lines from each lecture to the design decisions it shaped"
+            ></svg>
+          </div>
+        </section>
+
+        <!-- ============================================================ 22 CLOSE -->
+        <section
+          id="close"
+          data-slide="22-close"
+          aria-label="Closing and questions"
+          class="dark art-fade"
+        >
+          <img class="art" src="assets/img/horizon.jpg" alt="" />
+          <div class="over title-block">
+            <p class="eyebrow">
+              Next · E1 E2 E4 (#92) · E5 failover (#95) · Durable Object demo
+              (#96)
+            </p>
+            <h1 class="hero">
+              One log.<br />No lost writes.<br />Questions?<span
+                class="signature-rule"
+              ></span>
+            </h1>
+            <p class="lead close-lead">github.com/bitbarrelllc/okf-memory-rs</p>
+          </div>
+          <div class="angle-divider"></div>
+        </section>
+      </div>
+    </div>
+
+    <script src="assets/vendor/reveal.js"></script>
+    <script src="assets/vendor/notes.js"></script>
+    <script src="assets/vendor/rough.js"></script>
+    <script src="assets/js/deck.js"></script>
+  </body>
+</html>

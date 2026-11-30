@@ -9,3 +9,6 @@
 
 # MacOS
 .DS_Store
+
+# Local presentation PDF renders (scripts/presentation.sh pdf)
+.presentation-build/

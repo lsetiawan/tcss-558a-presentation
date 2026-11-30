@@ -1,0 +1,606 @@
+/* okf-memory-rs · TCSS 558 deck
+ * Reveal.js shell on the SSEC slide design system (ssec-tokens.css is the
+ * verbatim token sheet from uw-ssec/presentations .agents/uw-slides/).
+ * The --slide-* scale is pinned to px here: Reveal scales a fixed 1280×720
+ * canvas, so the vw-based clamps in the token sheet would track the browser
+ * window instead of the slide. Values sit inside each token's documented range.
+ */
+.reveal {
+  --slide-hero: 80px;
+  --slide-title: 46px;
+  --slide-subtitle: 32px;
+  --slide-lead: 28px;
+  --slide-body: 24px;
+  --slide-code: 24px;
+  --slide-stat: 92px;
+  --slide-label: 17px;
+  --slide-source: 16px;
+  --bad: var(--color-pink-500);
+  --good: var(--color-green-500);
+  font-family: var(--font-body);
+  color: var(--text-primary);
+}
+
+html,
+body {
+  background: var(--color-purple-950);
+}
+.reveal-viewport {
+  background: var(--color-purple-950);
+}
+
+.reveal .slides {
+  text-align: left;
+}
+.reveal .slides > section,
+.reveal .slides > section > section {
+  box-sizing: border-box;
+  width: 1280px;
+  height: 720px;
+  padding: 56px 80px 48px;
+  top: 0 !important;
+  background: linear-gradient(90deg, rgba(75, 46, 131, 0.06), transparent 34%),
+    var(--color-white);
+  color: var(--color-neutral-900);
+  overflow: hidden;
+}
+.reveal section.warm {
+  background: linear-gradient(
+      105deg,
+      rgba(183, 165, 122, 0.18),
+      transparent 40%
+    ),
+    var(--color-gold-50);
+}
+.reveal section.dark {
+  background: radial-gradient(
+      circle at 84% 22%,
+      rgba(42, 210, 201, 0.14),
+      transparent 28%
+    ),
+    linear-gradient(135deg, var(--color-purple-950), var(--color-purple-900));
+  color: var(--color-white);
+}
+.reveal section.terminal {
+  background: var(--surface-terminal);
+  color: var(--color-white);
+}
+
+/* Dark slides flip the semantic aliases */
+.reveal section.dark,
+.reveal section.terminal {
+  --text-primary: var(--color-white);
+  --text-secondary: var(--color-gold-200);
+  --text-brand: var(--color-gold-500);
+  --text-code: var(--color-teal-500);
+}
+
+/* ---------- type ---------- */
+.reveal h1,
+.reveal h2,
+.reveal h3 {
+  font-family: var(--font-display);
+  letter-spacing: var(--tracking-tight);
+  line-height: var(--leading-tight);
+  text-transform: none;
+  margin: 0;
+  text-shadow: none;
+}
+.reveal h1 {
+  font-size: var(--slide-title);
+  font-weight: var(--font-extrabold);
+  color: var(--text-brand);
+}
+.reveal section:not(.dark):not(.terminal) h1.rule {
+  border-bottom: 3px solid var(--color-gold-500);
+  padding-bottom: 10px;
+  display: inline-block;
+}
+.reveal section.dark h1,
+.reveal section.terminal h1 {
+  color: var(--color-white);
+}
+.reveal h1.hero {
+  font-size: var(--slide-hero);
+  font-weight: var(--font-black);
+  line-height: 1.02;
+}
+.reveal h2 {
+  font-size: var(--slide-subtitle);
+  font-weight: var(--font-bold);
+  color: var(--text-brand);
+}
+.reveal p,
+.reveal li {
+  font-size: var(--slide-body);
+  line-height: var(--leading-relaxed);
+  margin: 0;
+}
+.reveal .lead {
+  font-size: var(--slide-lead);
+  color: var(--text-secondary);
+  line-height: 1.4;
+}
+.reveal .eyebrow {
+  font-family: var(--font-compressed);
+  font-size: var(--slide-label);
+  font-weight: var(--font-bold);
+  letter-spacing: var(--tracking-widest);
+  text-transform: uppercase;
+  color: var(--color-gold-700);
+  margin-bottom: 10px;
+}
+.reveal .dark .eyebrow,
+.reveal .terminal .eyebrow {
+  color: var(--color-teal-300);
+}
+.reveal .source {
+  font-size: var(--slide-source);
+  color: var(--text-secondary);
+  position: absolute;
+  left: 80px;
+  bottom: 26px;
+  right: 80px;
+}
+.reveal .dark .source {
+  bottom: 84px;
+}
+.reveal code,
+.reveal .mono {
+  font-family: var(--font-mono);
+}
+.reveal code {
+  font-size: 0.92em;
+  color: var(--text-code);
+  background: var(--color-purple-50);
+  padding: 0 6px;
+  border-radius: 4px;
+}
+.reveal .dark code,
+.reveal .terminal code {
+  background: rgba(42, 210, 201, 0.08);
+}
+.reveal .muted {
+  color: var(--text-secondary);
+}
+.reveal strong {
+  color: var(--text-brand);
+  font-weight: 700;
+}
+.reveal .dark strong {
+  color: var(--color-gold-500);
+}
+
+/* ---------- brand utilities (from shared/header.html) ---------- */
+.accent-bar-left {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  background: var(--color-teal-500);
+}
+.accent-bar-top {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 4px;
+  background: var(--color-teal-500);
+}
+.angle-divider {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 72px;
+  background: var(--color-gold-500);
+  clip-path: polygon(0 35%, 100% 0, 100% 100%, 0 100%);
+  pointer-events: none;
+  z-index: 2;
+}
+.signature-rule {
+  display: block;
+  width: 112px;
+  height: 4px;
+  margin-top: 18px;
+  background: var(--color-teal-500);
+  transform: skewX(calc(-1 * var(--angle-brand)));
+}
+.rain::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: repeating-linear-gradient(
+    105deg,
+    transparent,
+    transparent 10px,
+    rgba(255, 255, 255, 0.035) 10px,
+    rgba(255, 255, 255, 0.035) 11px
+  );
+}
+
+/* Lecture tag: ties a design choice to a TCSS 558 session */
+.lec {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-compressed);
+  font-weight: 700;
+  font-size: var(--slide-label);
+  letter-spacing: var(--tracking-wider);
+  text-transform: uppercase;
+  color: var(--color-purple-700);
+  border: 1.5px solid var(--color-purple-700);
+  padding: 2px 10px;
+  transform: skewX(calc(-1 * var(--angle-brand)));
+  white-space: nowrap;
+}
+.lec > span {
+  display: inline-block;
+  transform: skewX(var(--angle-brand));
+}
+.dark .lec,
+.terminal .lec {
+  color: var(--color-teal-300);
+  border-color: var(--color-teal-300);
+}
+.lec-row {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+}
+
+/* Full-bleed art on dark slides, title sits over left negative space */
+.art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: 0;
+  pointer-events: none;
+}
+.art-fade::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    rgba(26, 0, 56, 0.96) 0%,
+    rgba(26, 0, 56, 0.85) 38%,
+    rgba(26, 0, 56, 0.05) 75%
+  );
+}
+.over {
+  position: relative;
+  z-index: 3;
+}
+
+/* ---------- layout ---------- */
+.row {
+  display: flex;
+  gap: 40px;
+}
+.col {
+  flex: 1;
+  min-width: 0;
+}
+.stack > * + * {
+  margin-top: 16px;
+}
+.fill {
+  position: absolute;
+  left: 80px;
+  right: 80px;
+  top: 170px;
+  bottom: 56px;
+}
+
+/* ---------- buttons (sharp, per brand) ---------- */
+.btns {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.reveal button.b {
+  font-family: var(--font-compressed);
+  font-weight: 700;
+  font-size: 18px;
+  letter-spacing: var(--tracking-wider);
+  text-transform: uppercase;
+  border: 2px solid var(--color-purple-700);
+  background: var(--color-white);
+  color: var(--color-purple-700);
+  padding: 8px 16px;
+  cursor: pointer;
+  border-radius: 0;
+  transition:
+    background var(--duration-normal) var(--ease-out),
+    color var(--duration-normal) var(--ease-out);
+}
+.reveal button.b:hover,
+.reveal button.b[aria-pressed="true"] {
+  background: var(--color-purple-700);
+  color: var(--color-white);
+}
+.reveal button.b:focus-visible {
+  outline: 3px solid var(--color-purple-500);
+  outline-offset: 2px;
+}
+.reveal .dark button.b,
+.reveal .terminal button.b {
+  border-color: var(--color-teal-500);
+  background: transparent;
+  color: var(--color-teal-300);
+}
+.reveal .dark button.b:hover,
+.reveal .dark button.b[aria-pressed="true"],
+.reveal .terminal button.b:hover,
+.reveal .terminal button.b[aria-pressed="true"] {
+  background: var(--color-teal-500);
+  color: var(--color-purple-950);
+}
+.reveal .dark button.b:focus-visible,
+.reveal .terminal button.b:focus-visible {
+  outline-color: var(--color-teal-500);
+}
+
+/* ---------- cards ---------- */
+.card {
+  background: var(--color-white);
+  border: 1px solid var(--color-neutral-200);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+  padding: 20px 22px;
+}
+.warm .card {
+  background: var(--color-white);
+}
+.dark .card,
+.terminal .card {
+  background: rgba(26, 0, 56, 0.7);
+  border-color: rgba(42, 210, 201, 0.18);
+  box-shadow: var(--shadow-glow-teal-sm);
+}
+/* Card headings are h2 (sequential under the slide h1) styled as a card title */
+.reveal .card-h {
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 800;
+  line-height: var(--leading-tight);
+  color: var(--text-brand);
+  margin-bottom: 6px;
+}
+
+/* verdict marks: shape + word, never colour alone */
+.v-good,
+.v-bad,
+.v-wait {
+  font-family: var(--font-compressed);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-wider);
+  font-size: 18px;
+}
+.v-good::before {
+  content: "✓ ";
+}
+.v-bad::before {
+  content: "✕ ";
+}
+.v-wait::before {
+  content: "◷ ";
+}
+section:not(.dark):not(.terminal) .v-good {
+  color: #2f6b0f;
+}
+section:not(.dark):not(.terminal) .v-bad {
+  color: #a3166f;
+}
+section:not(.dark):not(.terminal) .v-wait {
+  color: var(--color-gold-700);
+}
+.dark .v-good,
+.terminal .v-good {
+  color: var(--good);
+}
+.dark .v-bad,
+.terminal .v-bad {
+  color: var(--bad);
+}
+.dark .v-wait,
+.terminal .v-wait {
+  color: var(--color-gold-500);
+}
+
+/* ---------- stats ---------- */
+.stat__number {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: var(--slide-stat);
+  line-height: 1;
+  color: var(--color-purple-700);
+  letter-spacing: var(--tracking-tight);
+}
+.dark .stat__number {
+  color: var(--color-gold-500);
+}
+.stat__label {
+  font-family: var(--font-compressed);
+  font-weight: 700;
+  font-size: var(--slide-label);
+  letter-spacing: var(--tracking-widest);
+  text-transform: uppercase;
+  color: var(--text-secondary);
+  margin-top: 8px;
+}
+
+/* ---------- sketch (rough.js) diagrams ---------- */
+svg.sketch {
+  overflow: visible;
+  display: block;
+}
+svg.sketch text {
+  font-family: var(--font-compressed);
+  font-weight: 700;
+  fill: var(--color-purple-900);
+}
+svg.sketch text.mono {
+  font-family: var(--font-mono);
+  font-weight: 500;
+}
+svg.sketch text.body {
+  font-family: var(--font-body);
+  font-weight: 600;
+}
+.dark svg.sketch text,
+.terminal svg.sketch text {
+  fill: var(--color-gold-200);
+}
+svg.sketch .hot path[fill="none"] {
+  stroke: var(--color-teal-500);
+}
+svg.sketch .dead {
+  opacity: 0.45;
+}
+svg.sketch .bad path[fill="none"] {
+  stroke: var(--bad);
+}
+svg.sketch .good path[fill="none"] {
+  stroke: var(--good);
+}
+svg.sketch [data-click] {
+  cursor: pointer;
+}
+svg.sketch [data-click]:hover path[fill="none"] {
+  stroke-width: 3.2;
+}
+/* Keyboard focus on SVG buttons: Chrome draws no outline on <g>, so thicken
+   and recolour the sketch strokes instead (shape change, not colour alone). */
+svg.sketch [data-click]:focus {
+  outline: none;
+}
+svg.sketch [data-click]:focus-visible path[fill="none"] {
+  stroke: var(--color-purple-500);
+  stroke-width: 4.5;
+}
+.dark svg.sketch [data-click]:focus-visible path[fill="none"],
+.terminal svg.sketch [data-click]:focus-visible path[fill="none"] {
+  stroke: var(--color-teal-500);
+}
+svg.sketch .fade-in {
+  transition: opacity 260ms var(--ease-out);
+}
+svg.sketch .hidden {
+  opacity: 0;
+}
+
+/* message dots */
+svg.sketch .msg {
+  fill: var(--color-teal-500);
+}
+svg.sketch .msg.lost {
+  fill: var(--bad);
+}
+
+/* ---------- stamp ---------- */
+.stamp {
+  display: inline-block;
+  font-family: var(--font-compressed);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-widest);
+  font-size: 18px;
+  padding: 4px 12px;
+  border: 3px solid currentColor;
+  transform: rotate(-6deg);
+}
+
+/* ---------- reduced motion ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0ms !important;
+    animation-duration: 0ms !important;
+  }
+}
+
+/* Reveal chrome in brand colours */
+.reveal .progress {
+  color: var(--color-teal-500);
+  height: 4px;
+}
+/* Slide number: top right, on a chip so it reads on light and dark slides */
+.reveal .slide-number {
+  top: 14px;
+  right: 16px;
+  bottom: auto;
+  left: auto;
+  font-family: var(--font-mono);
+  font-weight: 500;
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-white);
+  background: rgba(26, 0, 56, 0.72);
+  padding: 4px 10px;
+  border-radius: 4px;
+}
+.reveal .slide-number a {
+  color: inherit;
+  text-decoration: none;
+}
+/* Gold-700 is only AA on gold-50 at >= 24px; warm-slide labels are smaller */
+.reveal section.warm .eyebrow {
+  color: var(--color-purple-700);
+}
+
+/* Running timer (same behaviour as the cross-viss deck): bottom left,
+   starts when the deck leaves slide 1. T pauses/resumes, R resets. */
+.deck-hud {
+  position: fixed;
+  left: 16px;
+  bottom: 14px;
+  z-index: 30;
+  pointer-events: none;
+}
+.deck-timer {
+  font-family: var(--font-mono);
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-white);
+  background: rgba(26, 0, 56, 0.72);
+  padding: 4px 10px;
+  border-radius: 4px;
+}
+.deck-timer.is-paused {
+  opacity: 0.6;
+}
+.deck-timer.is-paused::after {
+  content: " ❚❚";
+}
+.deck-timer.is-warn {
+  color: var(--color-spirit-gold);
+}
+.deck-timer.is-over {
+  color: var(--color-pink-500);
+  background: rgba(26, 0, 56, 0.92);
+}
+@media print {
+  .deck-hud {
+    display: none !important;
+  }
+}
+.reveal .controls {
+  color: var(--color-gold-500);
+}
+
+/* Slides take programmatic focus on change (see initInert); no ring for that */
+.reveal .slides > section:focus {
+  outline: none;
+}

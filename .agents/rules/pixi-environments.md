@@ -16,10 +16,21 @@ pixi install     # idempotent; run before any other Pixi command
 
 - **`default`** (feature `okf`): `okf-agent-memory` (>=0.6.0,<0.7), which
   installs a binary named `okf`. Check it with `pixi run okf version`.
+- **`presentation`** (feature `presentation`): Python and Node.js for Reveal.js
+  decks under `presentations/<deck>/`.
+  - `pixi run presentation-serve DECK [--port=N] [--open]` serves the deck at
+    `http://127.0.0.1:8558/`, or the next free port.
+  - `pixi run presentation-pdf DECK [--open]` prints it to
+    `.presentation-build/DECK.pdf` (gitignored) with decktape 3.12.0 at
+    1280x720. decktape comes through `npm exec`; it uses local Chrome (or
+    `$CHROME_PATH`) and otherwise downloads Chromium.
+  - DECK is required. Both tasks run `scripts/presentation.sh`, copied from
+    `cdcore09/tcss-558a`.
 
 ## Tasks
 
 - `memory-validate`: `okf validate knowledge --strict --drift`
+- `presentation-serve`, `presentation-pdf`: see the `presentation` environment
 
 ## Channels
 
