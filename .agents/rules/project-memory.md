@@ -22,7 +22,7 @@ fact doesn't fit an existing one, and link it from `knowledge/index.md`.
 ## Course memory lives in the private course repo
 
 Course facts (syllabus, final-presentation rules, the okf-memory-rs proposal) are
-recorded in the private GitHub repo `cdcore09/tcss-558a`. Read them through the
+recorded in the private GitHub repo [cdcore09/tcss-558a](https://github.com/cdcore09/tcss-558a). Read them through the
 local checkout at `../tcss-558a/knowledge`, but don't write to
 that bundle from this repo:
 

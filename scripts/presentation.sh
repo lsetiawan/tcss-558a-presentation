@@ -7,6 +7,9 @@
 #   --port=N   port for `serve` (default 8558; the next free port if taken)
 #   --open     open the deck in a browser (serve) or the PDF afterwards (pdf)
 #
+# Copied from scripts/presentation.sh in the private course repo
+# cdcore09/tcss-558a, with DECK made required.
+#
 # `serve` runs a static HTTP server on 127.0.0.1 until Ctrl-C. A server is
 # needed because the deck loads its scripts and images over http://.
 #
@@ -21,7 +24,7 @@
 
 set -euo pipefail
 
-usage() { sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '2,23p' "$0" | sed 's/^# \{0,1\}//'; }
 
 cmd="${1:-}"
 [[ -z "$cmd" || "$cmd" == "-h" || "$cmd" == "--help" ]] && { usage; exit 0; }

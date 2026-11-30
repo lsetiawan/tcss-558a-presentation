@@ -25,7 +25,7 @@ pixi install     # idempotent; run before any other Pixi command
     1280x720. decktape comes through `npm exec`; it uses local Chrome (or
     `$CHROME_PATH`) and otherwise downloads Chromium.
   - DECK is required. Both tasks run `scripts/presentation.sh`, copied from
-    `cdcore09/tcss-558a`.
+    the private course repo `cdcore09/tcss-558a`.
 
 ## Tasks
 
