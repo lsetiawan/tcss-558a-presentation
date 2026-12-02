@@ -22,11 +22,11 @@
   const labTarget = (from, to, visible) => Math.min(from + visible, to);
 
   // Per-scene targets and the scene being stepped, for `visible` lab steps
-  // spread over consecutive slices [froms[i], tos[i]].
-  function labPlan(froms, tos, visible) {
+  // spread over consecutive slices [starts[i], tos[i]].
+  function labPlan(starts, tos, visible) {
     let offset = 0;
     let active = 0;
-    const targets = froms.map((from, i) => {
+    const targets = starts.map((from, i) => {
       const mine = Math.max(0, visible - offset);
       if (i > 0 && visible > offset) active = i;
       offset += tos[i] - from;
@@ -82,7 +82,7 @@
   function syncLab(slide, animate) {
     const ids = slide ? list(slide, "data-lab") : [];
     if (!ids.length) return;
-    const froms = list(slide, "data-lab-from").map(Number);
+    const starts = list(slide, "data-lab-from").map(Number);
     const tos = list(slide, "data-lab-to").map(Number);
     const visible = slide.querySelectorAll(".fragment.lab-step.visible").length;
     const todo = ids.filter((id) => !fitted.has(id));
@@ -93,7 +93,7 @@
       return;
     }
     const exp = exporting();
-    const plan = labPlan(froms, tos, visible);
+    const plan = labPlan(starts, tos, visible);
     const active = exp ? ids.length - 1 : plan.active;
     ids.forEach((id, i) => {
       const host = slide.querySelector(`[data-scene="${id}"]`);

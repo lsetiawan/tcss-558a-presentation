@@ -36,7 +36,7 @@ repos:
     rev: "v2.3.0"
     hooks:
       - id: codespell
-        args: ["--ignore-words-list=aks"] # Azure Kubernetes Service, not "ask"
+        args: ["--ignore-words-list=aks,crate"] # Azure Kubernetes Service; Rust crate
         # copied verbatim from the course repo's lecture lab, as it skips them there
         exclude: ^presentations/okf-memory-rs-concepts/assets/js/(lab\.js|lab-scenes/)
 

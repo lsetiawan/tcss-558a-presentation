@@ -86,14 +86,14 @@ export function checkDeck(html, opts = {}) {
       const nums = (name) =>
         (attr(s.attrs, name) || "").trim().split(/\s+/).map(Number);
       const ids = lab.trim().split(/\s+/);
-      const froms = nums("data-lab-from");
+      const starts = nums("data-lab-from");
       const tos = nums("data-lab-to");
       for (const id of ids) {
         if (!(opts.scenes || new Set()).has(id)) {
           errors.push(`${where}: data-lab scene "${id}" is not defined`);
         }
       }
-      const span = ids.reduce((n, _, i) => n + (tos[i] - froms[i]), 0);
+      const span = ids.reduce((n, _, i) => n + (tos[i] - starts[i]), 0);
       const steps = (s.body.match(/class="fragment lab-step"/g) || []).length;
       if (steps !== span) {
         errors.push(
