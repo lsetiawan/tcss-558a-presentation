@@ -1,0 +1,81 @@
+/* Topic-slide template for the concept-map deck.
+ *
+ * Layout (1280×720 canvas):
+ *   ┌ eyebrow + title ───────────────────────────────┐
+ *   │ visual (lab scene / figure)  │ diagram dock    │
+ *   ├ beats: concept · options · ours ───────────────┤
+ * The diagram itself is one persistent element (#arch-dock, arch.js) laid
+ * over the right column; .dock-slot only reserves its space.
+ * Values come from DESIGN.md (Task 1A); these are the starting defaults. */
+:root {
+  --t-title: 44px;
+  --t-beat: 26px;
+  --t-small: 18px;
+  --gap: 24px;
+  --dock-w: 420px;
+  --ease-quick: 250ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.reveal section.topic {
+  display: grid;
+  grid-template-columns: 1fr var(--dock-w);
+  grid-template-rows: auto 1fr auto;
+  grid-template-areas:
+    "head head"
+    "visual dock"
+    "beats beats";
+  gap: var(--gap);
+  height: 100%;
+  padding: 36px 48px 40px;
+  box-sizing: border-box;
+}
+.reveal section.topic > .head {
+  grid-area: head;
+}
+.reveal section.topic > .head h2 {
+  font-size: var(--t-title);
+  margin: 0;
+}
+.reveal section.topic > .visual {
+  grid-area: visual;
+  min-height: 0;
+  position: relative;
+}
+.reveal section.topic > .dock-slot {
+  grid-area: dock;
+}
+.reveal section.topic > .beats {
+  grid-area: beats;
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.2fr;
+  gap: var(--gap);
+}
+.reveal section.topic .beat {
+  font-size: var(--t-beat);
+  line-height: 1.25;
+  margin: 0;
+}
+.reveal section.topic .beat::before {
+  display: block;
+  font-size: var(--t-small);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.7;
+  margin-bottom: 4px;
+}
+.reveal section.topic .beat.concept::before {
+  content: "Concept";
+}
+.reveal section.topic .beat.options::before {
+  content: "Options";
+}
+.reveal section.topic .beat.ours::before {
+  content: "What we use";
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --ease-quick: 0ms linear;
+  }
+}
