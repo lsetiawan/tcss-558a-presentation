@@ -81,6 +81,49 @@ export function checkDeck(html, opts = {}) {
   return errors;
 }
 
+// Leaf <section>s (no nested section) in document order: Reveal's slides,
+// numbered the way decktape numbers pages (a vertical stack's wrapper is skipped).
+function leafSections(html) {
+  const tags = [...html.matchAll(/<section\b([^>]*)>|<\/section>/g)];
+  const out = [];
+  tags.forEach((t, i) => {
+    const next = tags[i + 1];
+    if (t[0].startsWith("<section") && next && next[0] === "</section>") {
+      out.push({
+        attrs: t[1],
+        body: html.slice(t.index + t[0].length, next.index),
+      });
+    }
+  });
+  return out;
+}
+
+const attr = (attrs, name) =>
+  (new RegExp(`${name}="([^"]*)"`).exec(attrs) || [])[1] ?? null;
+
+// One entry per topic slide: what the visual review checks each screenshot against.
+export function deckManifest(html) {
+  const out = [];
+  leafSections(html).forEach((s, i) => {
+    const cls = (attr(s.attrs, "class") || "").split(/\s+/);
+    if (!cls.includes("topic")) return;
+    const title = (/<h2[^>]*>([\s\S]*?)<\/h2>/.exec(s.body) || [])[1];
+    const notes =
+      (/<aside class="notes">([\s\S]*?)<\/aside>/.exec(s.body) || [])[1] || "";
+    const who = (mk) =>
+      (new RegExp(`${mk} ·\\s*([A-Z][a-z]+)`).exec(notes) || [])[1] ?? null;
+    out.push({
+      n: i + 1,
+      title: title ? stripTags(title).replace(/\s+/g, " ").trim() : null,
+      lit: attr(s.attrs, "data-lit"),
+      lab: attr(s.attrs, "data-lab"),
+      a: who("A"),
+      b: who("B"),
+    });
+  });
+  return out;
+}
+
 function main(dir) {
   const html = readFileSync(join(dir, "index.html"), "utf8");
   const errors = checkDeck(html, { parts: new Set(), scenes: new Set() });
@@ -92,8 +135,13 @@ function main(dir) {
 if (import.meta.url === pathToFileURL(process.argv[1] || "").href) {
   const dir = process.argv[2];
   if (!dir) {
-    console.error("usage: check-deck.mjs <deckDir>");
+    console.error("usage: check-deck.mjs <deckDir> [--manifest]");
     process.exit(2);
   }
-  main(dir);
+  if (process.argv.includes("--manifest")) {
+    const html = readFileSync(join(dir, "index.html"), "utf8");
+    console.log(JSON.stringify(deckManifest(html), null, 2));
+  } else {
+    main(dir);
+  }
 }

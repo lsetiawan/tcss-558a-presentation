@@ -1,81 +1,165 @@
-/* Topic-slide template for the concept-map deck.
+/* Topic-slide template for the concept-map deck. See DESIGN.md.
  *
- * Layout (1280×720 canvas):
- *   ┌ eyebrow + title ───────────────────────────────┐
- *   │ visual (lab scene / figure)  │ diagram dock    │
- *   ├ beats: concept · options · ours ───────────────┤
- * The diagram itself is one persistent element (#arch-dock, arch.js) laid
- * over the right column; .dock-slot only reserves its space.
- * Values come from DESIGN.md (Task 1A); these are the starting defaults. */
+ *   ┌ text column (400) ┬ stage (760) ──────────────────┐
+ *   │ eyebrow, title     │ beats 1–2: lab scene          │
+ *   │ 3 beats + hint     │ beat 3: architecture diagram  │
+ *   └────────────────────┴───────────────────────────────┘
+ * The diagram is one persistent element (#arch-dock, arch.js) laid over the
+ * stage; .stage only reserves its box. A slide gets class .is-ours while its
+ * "what we use" beat is visible (arch.js), which drives the cross-fade. */
 :root {
-  --t-title: 44px;
-  --t-beat: 26px;
-  --t-small: 18px;
-  --gap: 24px;
-  --dock-w: 420px;
-  --ease-quick: 250ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  --paper: var(--color-gold-50);
+  --paper-grid: rgba(242, 239, 230, 0.6); /* gold-100 at 60% */
+  --ink: var(--color-neutral-900);
+  --brand: var(--color-purple-700);
+  --signature: var(--color-teal-500);
+  --rule: var(--color-gold-500);
+
+  --t-title: 60px;
+  --t-beat: 24px;
+  --t-label: 17px;
+
+  --u: 8px;
+  --col-w: 400px;
+  --stage-w: 760px;
+  --stage-h: 520px;
+  --stage-x: 472px; /* 48 padding + 400 column + 24 gap */
+  --stage-y: 72px;
+
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --t-quick: 250ms;
+  --t-swap: 300ms;
 }
 
+/* ---------- paper surface ---------- */
 .reveal section.topic {
+  background-color: var(--paper);
+  background-image: linear-gradient(var(--paper-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--paper-grid) 1px, transparent 1px);
+  background-size: 24px 24px;
+  color: var(--ink);
   display: grid;
-  grid-template-columns: 1fr var(--dock-w);
-  grid-template-rows: auto 1fr auto;
-  grid-template-areas:
-    "head head"
-    "visual dock"
-    "beats beats";
-  gap: var(--gap);
+  grid-template-columns: var(--col-w) var(--stage-w);
+  column-gap: calc(3 * var(--u));
   height: 100%;
-  padding: 36px 48px 40px;
+  padding: calc(6 * var(--u)) calc(6 * var(--u)) calc(7 * var(--u));
   box-sizing: border-box;
 }
-.reveal section.topic > .head {
-  grid-area: head;
+
+/* ---------- text column ---------- */
+.reveal section.topic > .col {
+  display: flex;
+  flex-direction: column;
+  gap: calc(2 * var(--u));
+  min-width: 0;
 }
-.reveal section.topic > .head h2 {
-  font-size: var(--t-title);
+.reveal section.topic .eyebrow {
+  font-family: var(--font-compressed);
+  font-size: var(--t-label);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--brand);
   margin: 0;
 }
-.reveal section.topic > .visual {
-  grid-area: visual;
-  min-height: 0;
-  position: relative;
+.reveal section.topic h2 {
+  font-family: var(--font-compressed);
+  font-size: var(--t-title);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  margin: 0;
 }
-.reveal section.topic > .dock-slot {
-  grid-area: dock;
-}
-.reveal section.topic > .beats {
-  grid-area: beats;
-  display: grid;
-  grid-template-columns: 1fr 1fr 1.2fr;
-  gap: var(--gap);
+.reveal section.topic h2::after {
+  /* hand-drawn signature underline */
+  content: "";
+  display: block;
+  width: 96px;
+  height: 6px;
+  margin-top: calc(1.5 * var(--u));
+  background: var(--signature);
+  border-radius: 3px 1px 4px 2px;
+  transform: rotate(-1deg);
 }
 .reveal section.topic .beat {
+  font-family: var(--font-body);
   font-size: var(--t-beat);
-  line-height: 1.25;
+  line-height: 1.3;
   margin: 0;
+  padding-left: calc(2 * var(--u));
+  border-left: 4px solid transparent;
+}
+.reveal section.topic .beat b {
+  font-weight: 600;
 }
 .reveal section.topic .beat::before {
   display: block;
-  font-size: var(--t-small);
+  font-family: var(--font-compressed);
+  font-size: var(--t-label);
   font-weight: 700;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
-  opacity: 0.7;
-  margin-bottom: 4px;
+  color: var(--brand);
+  margin-bottom: 2px;
+  content: attr(data-label);
 }
-.reveal section.topic .beat.concept::before {
-  content: "Concept";
+.reveal section.topic .beat.ours {
+  border-left-color: var(--signature);
 }
-.reveal section.topic .beat.options::before {
-  content: "Options";
+/* Beat reveal: rise + fade (Reveal's .fragment handles visibility). */
+.reveal section.topic .beat.fragment {
+  transform: translateY(8px);
+  transition:
+    opacity var(--t-quick) var(--ease),
+    transform var(--t-quick) var(--ease);
 }
-.reveal section.topic .beat.ours::before {
-  content: "What we use";
+.reveal section.topic .beat.fragment.visible {
+  transform: none;
+}
+.reveal section.topic .hint {
+  margin-top: auto;
+  font-family: var(--font-compressed);
+  font-size: var(--t-label);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-neutral-600);
+  transition: opacity var(--t-quick) var(--ease);
+}
+.reveal section.topic.is-ours .hint {
+  opacity: 0;
 }
 
+/* ---------- stage ---------- */
+.reveal section.topic > .stage {
+  position: relative;
+  width: var(--stage-w);
+  height: var(--stage-h);
+  align-self: center;
+}
+.reveal section.topic > .stage > .scene-layer {
+  position: absolute;
+  inset: 0;
+  transition: opacity var(--t-swap) var(--ease);
+}
+.reveal section.topic.is-ours > .stage > .scene-layer {
+  opacity: 0;
+}
+
+/* ---------- reduced motion ---------- */
 @media (prefers-reduced-motion: reduce) {
   :root {
-    --ease-quick: 0ms linear;
+    --t-quick: 0ms;
+    --t-swap: 0ms;
   }
+  .reveal section.topic .beat.fragment {
+    transform: none;
+  }
+}
+
+/* ---------- night slides ---------- */
+/* The SSEC --slide-source (16 px) is below the deck's 17 px floor. */
+.reveal section.title .source {
+  font-size: 18px;
 }

@@ -63,3 +63,28 @@ test("non-topic slides are not checked", () => {
   const html = `<section class="title"><h1>Hello</h1></section>`;
   assert.deepEqual(checkDeck(html, opts), []);
 });
+
+test("manifest lists topic slides", async () => {
+  const { deckManifest } = await import("../scripts/check-deck.mjs");
+  const html = `
+    <section class="title"><h1>Hi</h1></section>
+    <section class="topic" data-lit="hub store" data-lab="bully">
+      <p class="eyebrow">L4</p><h2>Who's in charge?</h2>
+      <aside class="notes"><p>A · Don: x</p><p>B · Cordero: y</p><p>Q: z</p></aside>
+    </section>
+    <section class="topic">
+      <p class="eyebrow">L1</p><h2>Styles</h2>
+      <aside class="notes"><p>A · Cordero: x</p><p>B · Don: y</p></aside>
+    </section>`;
+  assert.deepEqual(deckManifest(html), [
+    {
+      n: 2,
+      title: "Who's in charge?",
+      lit: "hub store",
+      lab: "bully",
+      a: "Don",
+      b: "Cordero",
+    },
+    { n: 3, title: "Styles", lit: null, lab: null, a: "Cordero", b: "Don" },
+  ]);
+});
