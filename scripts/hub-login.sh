@@ -20,9 +20,16 @@ printf "%bokf-memory-rs hub login%b\n" "${BOLD}" "${RESET}"
 
 load_hub_settings
 if [ "${HUB_TOKEN_SOURCE}" = "env" ]; then
-  printf "%b  ! The OKF_HUB_TOKEN Codespaces secret is set and takes precedence over a code\n" "${YELLOW}"
-  printf "    entered here. To use a new code, update or delete that secret and restart.%b\n" "${RESET}"
-  exit 1
+  # Nothing to enter: the secret already supplies the code. Make sure Copilot
+  # has .mcp.json, then point at the check instead of failing the step.
+  printf "%b  ✓ Code: from the OKF_HUB_TOKEN Codespaces secret, so there is nothing to enter.%b\n" "${GREEN}" "${RESET}"
+  printf "%b  ! To use a different code, update or delete that secret and restart.%b\n" "${YELLOW}" "${RESET}"
+  bash "${root}/.devcontainer/write-mcp-config.sh" >/dev/null || true
+  if [ -f "${root}/.mcp.json" ]; then
+    printf "%b  ✓ .mcp.json points at %s%b\n" "${GREEN}" "${HUB_URL}" "${RESET}"
+  fi
+  printf "\n%bNext:%b run %bpixi run hub-verify%b, then continue the walkthrough.\n" "${BOLD}" "${RESET}" "${BOLD}" "${RESET}"
+  exit 0
 fi
 
 url="${HUB_URL}"
