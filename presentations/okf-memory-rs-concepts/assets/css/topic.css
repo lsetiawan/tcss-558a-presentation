@@ -199,3 +199,9 @@
 #arch-dock [data-part]:not([data-on]) {
   opacity: 0.2;
 }
+
+/* Lab-step fragments only count scene steps (lab-bridge.js); they take no
+   space in the text column. Reveal still toggles .visible on them. */
+.reveal section.topic .fragment.lab-step {
+  display: none;
+}

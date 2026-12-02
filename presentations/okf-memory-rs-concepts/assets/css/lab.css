@@ -1,0 +1,53 @@
+/* Lecture lab scenes inside the deck (lab.js, lab-scenes/).
+ *
+ * Scoped version of tcss-558a lectures/_lab/lab.css: the scene engine draws
+ * with these variables, so they live on .lab-host instead of :root, and the
+ * page-level rules (*, body, h1–h3, the TOC, masthead) are left out. In the
+ * deck a scene is only its SVG stage: Reveal keys step it, the speakers
+ * narrate, so the transport bar, narration, controls and predict prompt are
+ * hidden. Lab accent is remapped to the deck's purple (DESIGN.md). */
+.lab-host {
+  --bg: transparent;
+  --surface: transparent;
+  --surface-2: #f2efe6;
+  --ink: var(--color-neutral-900, #1a1d1f);
+  --muted: #5a6679;
+  --line: #d3dae5;
+  --accent: var(--color-purple-700, #4b2e83);
+  --msg: #9c5a00;
+  --ok: #0b7560;
+  --bad: #c43530;
+  --warn: #7a4cc4;
+  --node: #ffffff;
+  --node-ink: var(--color-neutral-900, #1a1d1f);
+  --grid: #e3e8ef;
+  --f-display: var(--font-compressed, sans-serif);
+  --f-body: var(--font-body, sans-serif);
+  --f-mono: var(--font-mono, ui-monospace, monospace);
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.lab-host .stage {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-height: 100%;
+}
+.lab-host .stage text {
+  font-family: var(--f-body);
+  fill: var(--ink);
+}
+.lab-host .stage .mono,
+.lab-host .stage .lbl {
+  font-family: var(--f-mono);
+}
+.lab-host .bar,
+.lab-host .progress,
+.lab-host .extra,
+.lab-host .say,
+.lab-host .ask {
+  display: none;
+}

@@ -37,6 +37,8 @@ repos:
     hooks:
       - id: codespell
         args: ["--ignore-words-list=aks"] # Azure Kubernetes Service, not "ask"
+        # copied verbatim from the course repo's lecture lab, as it skips them there
+        exclude: ^presentations/okf-memory-rs-concepts/assets/js/(lab\.js|lab-scenes/)
 
   - repo: local
     hooks:

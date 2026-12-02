@@ -8,7 +8,7 @@
 // .beat.concept, .beat.options, .beat.ours and <aside class="notes"> whose
 // lines start with "A ·", "B ·" and "Q:". Parsing is string-based on purpose:
 // the deck is hand-written HTML and this keeps the checker dependency-free.
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -78,6 +78,23 @@ export function checkDeck(html, opts = {}) {
       }
     }
 
+    const lab = attr(s.attrs, "data-lab");
+    if (lab !== null) {
+      if (!(opts.scenes || new Set()).has(lab)) {
+        errors.push(`${where}: data-lab scene "${lab}" is not defined`);
+      }
+      const from = Number(attr(s.attrs, "data-lab-from") ?? 0);
+      const to = Number(attr(s.attrs, "data-lab-to") ?? 0);
+      const steps = (s.body.match(/class="fragment lab-step"/g) || []).length;
+      if (steps !== to - from) {
+        errors.push(
+          `${where}: ${steps} lab-step fragment(s), data-lab-to − data-lab-from = ${
+            to - from
+          }`,
+        );
+      }
+    }
+
     const notes =
       (/<aside class="notes">([\s\S]*?)<\/aside>/.exec(s.body) || [])[1] || "";
     for (const mk of NOTE_MARKERS) {
@@ -134,6 +151,22 @@ export function deckManifest(html) {
   return out;
 }
 
+// Scene ids defined by the copied lecture lab scripts: scene("id", …) in
+// lab-scenes/s004.js is "s004-id" in the deck (Lab.prefix).
+function labScenes(dir) {
+  const d = join(dir, "assets/js/lab-scenes");
+  if (!existsSync(d)) return new Set();
+  const ids = new Set();
+  for (const f of readdirSync(d).filter((f) => f.endsWith(".js"))) {
+    for (const m of readFileSync(join(d, f), "utf8").matchAll(
+      /scene\("([a-z0-9-]+)"/g,
+    )) {
+      ids.add(`${f.replace(/\.js$/, "")}-${m[1]}`); // lab.js prefix patch
+    }
+  }
+  return ids;
+}
+
 // Part names present in the built diagram (<g data-part="…">).
 function diagramParts(dir) {
   const p = join(dir, "assets/diagram/architecture.svg");
@@ -149,7 +182,7 @@ function main(dir) {
   const html = readFileSync(join(dir, "index.html"), "utf8");
   const errors = checkDeck(html, {
     parts: diagramParts(dir),
-    scenes: new Set(),
+    scenes: labScenes(dir),
   });
   for (const e of errors) console.log(e);
   console.log(errors.length ? `${errors.length} problem(s)` : "deck-check: ok");

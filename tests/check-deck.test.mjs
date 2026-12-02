@@ -106,3 +106,42 @@ test("lit 'all' is always valid", () => {
     [],
   );
 });
+
+const labSlide = (lab, from, to, steps) =>
+  topic()
+    .replace(
+      'data-lit="cluster"',
+      `data-lit="cluster" data-lab="${lab}" data-lab-from="${from}" data-lab-to="${to}"`,
+    )
+    .replace(
+      "<h2>",
+      '<span class="fragment lab-step"></span>'.repeat(steps) + "<h2>",
+    );
+
+test("unknown scene fails", () => {
+  const errs = checkDeck(labSlide("bullyy", 0, 2, 2), {
+    ...opts,
+    scenes: new Set(["bully"]),
+  });
+  assert.equal(errs.length, 1);
+  assert.match(errs[0], /bullyy/);
+});
+
+test("lab-step count mismatch fails", () => {
+  const errs = checkDeck(labSlide("bully", 0, 3, 2), {
+    ...opts,
+    scenes: new Set(["bully"]),
+  });
+  assert.equal(errs.length, 1);
+  assert.match(errs[0], /lab-step/);
+});
+
+test("matching lab slide passes", () => {
+  assert.deepEqual(
+    checkDeck(labSlide("bully", 1, 3, 2), {
+      ...opts,
+      scenes: new Set(["bully"]),
+    }),
+    [],
+  );
+});
