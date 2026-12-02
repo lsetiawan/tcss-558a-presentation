@@ -2,7 +2,7 @@
   "name": "okf-hub-walkthrough",
   "displayName": "okf-memory-rs Hub Walkthrough",
   "description": "Get Started walkthrough: GitHub Copilot Chat using the okf-memory-rs hub as shared MCP memory.",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "publisher": "lsetiawan",
   "license": "BSD-3-Clause",
   "engines": {
@@ -88,11 +88,19 @@
             }
           },
           {
+            "id": "hubOnly",
+            "title": "Ask without naming the hub",
+            "description": "This repository's AGENTS.md tells Copilot to answer from the okf-hub tools only, never from the repository's files. Ask a plain question and watch it go to the hub.\n[Open Copilot Chat](command:workbench.action.chat.open)",
+            "media": {
+              "markdown": "media/step7-hub-only.md"
+            }
+          },
+          {
             "id": "readReference",
             "title": "Read the reference bundle",
             "description": "Search a read-only bundle on the same hub, then try to change it and watch the hub refuse.\n[Open Copilot Chat](command:workbench.action.chat.open)",
             "media": {
-              "markdown": "media/step7-reference.md"
+              "markdown": "media/step8-reference.md"
             }
           },
           {
@@ -100,7 +108,7 @@
             "title": "Write to it",
             "description": "Have Copilot record a concept of your own. Everyone else connected to the hub can find it right away.\n[Open Copilot Chat](command:workbench.action.chat.open)",
             "media": {
-              "markdown": "media/step8-write.md"
+              "markdown": "media/step9-write.md"
             }
           },
           {
@@ -108,7 +116,7 @@
             "title": "Edit the same concept at once",
             "description": "Everyone edits one shared concept from the same starting version. No edit is lost: each one is applied, merged, or kept as a conflict you can resolve.\n[Open Copilot Chat](command:workbench.action.chat.open)",
             "media": {
-              "markdown": "media/step9-collide.md"
+              "markdown": "media/step10-collide.md"
             }
           }
         ]
