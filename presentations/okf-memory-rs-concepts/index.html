@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>
+      okf-memory-rs through TCSS 558 · Cordero Core &amp; Don Setiawan
+    </title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Encode+Sans:wght@400;600;700;800;900&family=Encode+Sans+Compressed:wght@600;700&family=Open+Sans:ital,wght@0,400;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="assets/vendor/reveal.css" />
+    <link rel="stylesheet" href="assets/css/ssec-tokens.css" />
+    <link rel="stylesheet" href="assets/css/deck.css" />
+    <link rel="stylesheet" href="assets/css/topic.css" />
+    <link rel="stylesheet" href="assets/css/lab.css" />
+  </head>
+  <body>
+    <div class="reveal">
+      <div class="slides">
+        <!-- ============================================================ 01 TITLE -->
+        <section class="title dark" data-state="title">
+          <p class="eyebrow">
+            TCSS 558 · Applied Distributed Computing · Autumn 2026
+          </p>
+          <h1 class="hero">
+            Six lectures,<br />one system<span class="signature-rule"></span>
+          </h1>
+          <p class="lead">
+            okf-memory-rs: many agents, one knowledge bundle, no lost writes
+          </p>
+          <p class="source">Cordero Core · Don Setiawan</p>
+          <aside class="notes">
+            <p>A · Cordero: who we are, the one-line problem.</p>
+            <p>
+              B · Don: how the talk runs — lecture by lecture, concept, options,
+              what we use.
+            </p>
+          </aside>
+        </section>
+        <!-- ============================================================ 18 LEADER ELECTION -->
+        <section
+          class="topic"
+          data-lit="cluster leader peer-net"
+          data-lab="s004-bully s005-raft"
+          data-lab-from="0 1"
+          data-lab-to="3 4"
+        >
+          <div class="frame">
+            <div class="col">
+              <p class="eyebrow">L4 §2.6 · Leader election</p>
+              <h2>Who's in charge?</h2>
+              <p class="beat concept fragment" data-label="Concept · Don">
+                One node coordinates. When it dies, the rest pick another.
+              </p>
+              <p class="beat options fragment" data-label="Options · Don">
+                Bully (highest ID) · Ring (token lap) · Raft (majority vote)
+              </p>
+              <span class="fragment lab-step"></span>
+              <span class="fragment lab-step"></span>
+              <span class="fragment lab-step"></span>
+              <span class="fragment lab-step"></span>
+              <span class="fragment lab-step"></span>
+              <span class="fragment lab-step"></span>
+              <p class="beat ours fragment" data-label="What we use · Cordero">
+                Raft (raft-rs): majority vote, random timeouts,
+                <b>PreVote</b> + CheckQuorum.
+              </p>
+              <p class="hint">→ Step the election</p>
+            </div>
+            <div class="stage">
+              <div class="scene-layer">
+                <div class="card lab-host" data-scene="s004-bully"></div>
+                <div class="card lab-host" data-scene="s005-raft"></div>
+              </div>
+            </div>
+          </div>
+          <aside class="notes">
+            <p>
+              A · Don: Lecture 4, election. Many algorithms need one
+              coordinator. If it crashes, the survivors must agree on a new one.
+              Bully: the highest live ID always wins (three steps here: crash,
+              ELECTION upward, OK back). Ring: an election message laps the ring
+              collecting IDs. Both assume the highest ID is the right leader.
+              Raft (lecture 5): wait for a randomized timeout, then ask everyone
+              for a vote; a majority of five makes you leader.
+            </p>
+            <p>
+              B · Cordero: We use Raft, via the raft-rs crate, in
+              okf-hub-cluster. Why not Bully: highest ID ignores whose log is up
+              to date, so it can crown a node missing committed writes; Raft
+              only votes for a candidate whose log is at least as current. And
+              we needed Raft for replication anyway: one mechanism, not two.
+              Settings: election_tick 10, heartbeat_tick 2, pre_vote and
+              check_quorum on (crates/okf-store/src/raft.rs, raft_member.rs
+              tune()). PreVote stops a partitioned node inflating terms;
+              CheckQuorum makes a cut-off leader step down. What we don't
+              guarantee: a minority side elects nobody, so it can't take writes.
+            </p>
+            <p>
+              Q: What if two candidates split the vote? Both time out at
+              different random times and the next term usually has one winner.
+              Our simulator uses fixed, distinct timeouts (10 + 4·(id−1)) so
+              runs replay exactly.
+            </p>
+          </aside>
+        </section>
+      </div>
+    </div>
+
+    <script src="assets/vendor/reveal.js"></script>
+    <script src="assets/vendor/notes.js"></script>
+    <script src="assets/js/lab.js"></script>
+    <script src="assets/js/lab-scenes/s001.js"></script>
+    <script src="assets/js/lab-scenes/s002.js"></script>
+    <script src="assets/js/lab-scenes/s003.js"></script>
+    <script src="assets/js/lab-scenes/s004.js"></script>
+    <script src="assets/js/lab-scenes/s005.js"></script>
+    <script src="assets/js/lab-scenes/s006.js"></script>
+    <script src="assets/js/arch.js"></script>
+    <script src="assets/js/lab-bridge.js"></script>
+    <script src="assets/js/deck.js"></script>
+  </body>
+</html>

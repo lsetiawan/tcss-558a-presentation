@@ -43,3 +43,7 @@ nodejs = ">=22"
 [feature.presentation.tasks]
 presentation-serve = { cmd = "bash scripts/presentation.sh serve", description = "Serve a presentations/ deck at http://127.0.0.1:8558/ (args: DECK [--port=N] [--open])" }
 presentation-pdf = { cmd = "bash scripts/presentation.sh pdf", description = "Print a presentations/ deck to .presentation-build/DECK.pdf with decktape at 1280x720 (args: DECK [--open])" }
+deck-test = { cmd = "node --test tests/", description = "Run the deck tooling tests (slide checker, diagram build, browser helpers)" }
+visual-review = { cmd = "bash scripts/visual-review.sh", description = "Screenshot a deck and have Codex review it (args: DECK [--slides=RANGE]); report in .presentation-build/review/" }
+diagram-build = { cmd = "node scripts/diagram-build.mjs presentations/okf-memory-rs-concepts/assets/diagram/architecture", description = "Render the deck's architecture.excalidraw to SVG with named data-part groups (Excalidraw CLI 1.2.0)" }
+deck-check = { cmd = "node scripts/check-deck.mjs presentations/okf-memory-rs-concepts", description = "Check the concept-map deck against the slide contract" }

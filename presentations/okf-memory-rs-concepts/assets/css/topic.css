@@ -1,0 +1,247 @@
+/* Topic-slide template for the concept-map deck. See DESIGN.md.
+ *
+ *   ┌ text column (400) ┬ stage (760) ──────────────────┐
+ *   │ eyebrow, title     │ beats 1–2: lab scene          │
+ *   │ 3 beats + hint     │ beat 3: architecture diagram  │
+ *   └────────────────────┴───────────────────────────────┘
+ * The diagram is one persistent element (#arch-dock, arch.js) laid over the
+ * stage; .stage only reserves its box. A slide gets class .is-ours while its
+ * "what we use" beat is visible (arch.js), which drives the cross-fade. */
+:root {
+  --paper: var(--color-gold-50);
+  --paper-grid: rgba(242, 239, 230, 0.6); /* gold-100 at 60% */
+  --ink: var(--color-neutral-900);
+  --brand: var(--color-purple-700);
+  --signature: var(--color-teal-500);
+  --rule: var(--color-gold-500);
+
+  --t-title: 52px; /* one line for 2–4 words in the 400 px column */
+  --t-beat: 24px;
+  --t-label: 17px;
+
+  --u: 8px;
+  --col-w: 400px;
+  --stage-w: 760px;
+  --stage-h: 520px;
+  --stage-x: 472px; /* 48 padding + 400 column + 24 gap */
+  --stage-y: 72px;
+
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --t-quick: 250ms;
+  --t-swap: 300ms;
+}
+
+/* ---------- paper surface ---------- */
+.reveal section.topic {
+  background-color: var(--paper);
+  background-image: linear-gradient(var(--paper-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--paper-grid) 1px, transparent 1px);
+  background-size: 24px 24px;
+  color: var(--ink);
+  height: 100%;
+  padding: 0;
+}
+/* Reveal sets display:block inline on the current <section>, so the grid
+   lives on an inner .frame. */
+.reveal section.topic > .frame {
+  display: grid;
+  grid-template-columns: var(--col-w) var(--stage-w);
+  column-gap: calc(3 * var(--u));
+  height: 100%;
+  padding: calc(6 * var(--u)) calc(6 * var(--u)) calc(7 * var(--u));
+  box-sizing: border-box;
+}
+
+/* ---------- text column ---------- */
+.reveal section.topic .frame > .col {
+  display: flex;
+  flex-direction: column;
+  gap: calc(2 * var(--u));
+  min-width: 0;
+}
+.reveal section.topic .eyebrow {
+  font-family: var(--font-compressed);
+  font-size: var(--t-label);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--brand);
+  margin: 0;
+}
+.reveal section.topic h2 {
+  font-family: var(--font-compressed);
+  font-size: var(--t-title);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  margin: 0;
+}
+.reveal section.topic h2::after {
+  /* hand-drawn signature underline */
+  content: "";
+  display: block;
+  width: 96px;
+  height: 6px;
+  margin-top: calc(1.5 * var(--u));
+  background: var(--signature);
+  border-radius: 3px 1px 4px 2px;
+  transform: rotate(-1deg);
+}
+.reveal section.topic .beat {
+  font-family: var(--font-body);
+  font-size: var(--t-beat);
+  line-height: 1.3;
+  margin: 0;
+  padding-left: calc(2 * var(--u));
+  border-left: 4px solid transparent;
+}
+.reveal section.topic .beat b {
+  font-weight: 600;
+}
+.reveal section.topic .beat::before {
+  display: block;
+  font-family: var(--font-compressed);
+  font-size: var(--t-label);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--brand);
+  margin-bottom: 2px;
+  content: attr(data-label);
+}
+.reveal section.topic .beat.ours {
+  border-left-color: var(--signature);
+}
+/* Beat reveal: rise + fade (Reveal's .fragment handles visibility). */
+.reveal section.topic .beat.fragment {
+  transform: translateY(8px);
+  transition:
+    opacity var(--t-quick) var(--ease),
+    transform var(--t-quick) var(--ease);
+}
+.reveal section.topic .beat.fragment.visible {
+  transform: none;
+}
+.reveal section.topic .hint {
+  margin-top: auto;
+  font-family: var(--font-compressed);
+  font-size: var(--t-label);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-neutral-600);
+  transition: opacity var(--t-quick) var(--ease);
+}
+.reveal section.topic.is-ours .hint {
+  opacity: 0;
+}
+
+/* ---------- stage ---------- */
+.reveal section.topic .frame > .stage {
+  position: relative;
+  width: var(--stage-w);
+  height: var(--stage-h);
+  align-self: center;
+}
+.reveal section.topic .stage > .scene-layer {
+  position: absolute;
+  inset: 0;
+  transition: opacity var(--t-swap) var(--ease);
+}
+.reveal section.topic.is-ours .stage > .scene-layer {
+  opacity: 0;
+}
+
+/* ---------- reduced motion ---------- */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --t-quick: 0ms;
+    --t-swap: 0ms;
+  }
+  .reveal section.topic .beat.fragment {
+    transform: none;
+  }
+}
+
+/* ---------- night slides ---------- */
+/* The SSEC --slide-source (16 px) is below the deck's 17 px floor. */
+.reveal section.title .source {
+  font-size: 18px;
+}
+
+/* ---------- architecture diagram (arch.js) ---------- */
+#arch-dock {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity var(--t-swap) var(--ease);
+}
+#arch-dock[hidden] {
+  display: none;
+}
+#arch-dock svg {
+  width: 100%;
+  height: 100%;
+}
+/* On topic slides the diagram replaces the lab scene on the "ours" beat;
+   on other slides (overview, demo) it shows straight away. */
+.reveal section:not(.topic) #arch-dock,
+.reveal section.topic.is-ours #arch-dock {
+  opacity: 1;
+}
+#arch-dock [data-part] {
+  transition: opacity var(--t-swap) var(--ease);
+}
+#arch-dock [data-part]:not([data-on]) {
+  opacity: 0.2;
+}
+
+/* Lab-step fragments only count scene steps (lab-bridge.js); they take no
+   space in the text column. Reveal still toggles .visible on them. */
+.reveal section.topic .fragment.lab-step {
+  display: none;
+}
+
+/* Several lab scenes on one slide stack in the scene layer; lab-bridge.js
+   marks the one being stepped .is-active. */
+.reveal section.topic .scene-layer > .lab-host {
+  position: absolute;
+  inset: 0;
+  transition: opacity var(--t-swap) var(--ease);
+}
+.reveal section.topic .scene-layer > .lab-host:not(.is-active) {
+  opacity: 0;
+}
+
+/* ?export=scene (scripts/visual-review.sh): the lab scene's finished state,
+   before the "what we use" beat. */
+.export-scene .reveal section.topic .beat.ours {
+  visibility: hidden;
+}
+
+/* When the diagram zooms toward lit parts, faded neighbours run off the
+   stage; fade the edges instead of cutting them. */
+#arch-dock {
+  -webkit-mask-image: linear-gradient(
+      to right,
+      transparent,
+      #000 6%,
+      #000 94%,
+      transparent
+    ),
+    linear-gradient(to bottom, transparent, #000 6%, #000 94%, transparent);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(
+      to right,
+      transparent,
+      #000 6%,
+      #000 94%,
+      transparent
+    ),
+    linear-gradient(to bottom, transparent, #000 6%, #000 94%, transparent);
+  mask-composite: intersect;
+}
