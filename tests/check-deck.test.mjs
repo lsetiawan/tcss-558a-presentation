@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { checkDeck } from "../scripts/check-deck.mjs";
 
-const opts = { parts: new Set(), scenes: new Set() };
+const opts = { parts: new Set(["cluster"]), scenes: new Set() };
 
 // A topic slide that satisfies the whole contract; tests below break one rule each.
 function topic({
@@ -87,4 +87,22 @@ test("manifest lists topic slides", async () => {
     },
     { n: 3, title: "Styles", lit: null, lab: null, a: "Cordero", b: "Don" },
   ]);
+});
+
+test("unknown lit part fails", () => {
+  const html = topic().replace('data-lit="cluster"', 'data-lit="cluster hubb"');
+  const errs = checkDeck(html, {
+    parts: new Set(["cluster", "hub"]),
+    scenes: new Set(),
+  });
+  assert.equal(errs.length, 1);
+  assert.match(errs[0], /hubb/);
+});
+
+test("lit 'all' is always valid", () => {
+  const html = topic().replace('data-lit="cluster"', 'data-lit="all"');
+  assert.deepEqual(
+    checkDeck(html, { parts: new Set(["hub"]), scenes: new Set() }),
+    [],
+  );
 });

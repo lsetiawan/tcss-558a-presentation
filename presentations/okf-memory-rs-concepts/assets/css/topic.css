@@ -38,6 +38,12 @@
     linear-gradient(90deg, var(--paper-grid) 1px, transparent 1px);
   background-size: 24px 24px;
   color: var(--ink);
+  height: 100%;
+  padding: 0;
+}
+/* Reveal sets display:block inline on the current <section>, so the grid
+   lives on an inner .frame. */
+.reveal section.topic > .frame {
   display: grid;
   grid-template-columns: var(--col-w) var(--stage-w);
   column-gap: calc(3 * var(--u));
@@ -47,7 +53,7 @@
 }
 
 /* ---------- text column ---------- */
-.reveal section.topic > .col {
+.reveal section.topic .frame > .col {
   display: flex;
   flex-direction: column;
   gap: calc(2 * var(--u));
@@ -132,18 +138,18 @@
 }
 
 /* ---------- stage ---------- */
-.reveal section.topic > .stage {
+.reveal section.topic .frame > .stage {
   position: relative;
   width: var(--stage-w);
   height: var(--stage-h);
   align-self: center;
 }
-.reveal section.topic > .stage > .scene-layer {
+.reveal section.topic .stage > .scene-layer {
   position: absolute;
   inset: 0;
   transition: opacity var(--t-swap) var(--ease);
 }
-.reveal section.topic.is-ours > .stage > .scene-layer {
+.reveal section.topic.is-ours .stage > .scene-layer {
   opacity: 0;
 }
 
@@ -162,4 +168,34 @@
 /* The SSEC --slide-source (16 px) is below the deck's 17 px floor. */
 .reveal section.title .source {
   font-size: 18px;
+}
+
+/* ---------- architecture diagram (arch.js) ---------- */
+#arch-dock {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity var(--t-swap) var(--ease);
+}
+#arch-dock[hidden] {
+  display: none;
+}
+#arch-dock svg {
+  width: 100%;
+  height: 100%;
+}
+/* On topic slides the diagram replaces the lab scene on the "ours" beat;
+   on other slides (overview, demo) it shows straight away. */
+.reveal section:not(.topic) #arch-dock,
+.reveal section.topic.is-ours #arch-dock {
+  opacity: 1;
+}
+#arch-dock [data-part] {
+  transition: opacity var(--t-swap) var(--ease);
+}
+#arch-dock [data-part]:not([data-on]) {
+  opacity: 0.2;
 }

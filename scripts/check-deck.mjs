@@ -8,7 +8,7 @@
 // .beat.concept, .beat.options, .beat.ours and <aside class="notes"> whose
 // lines start with "A ·", "B ·" and "Q:". Parsing is string-based on purpose:
 // the deck is hand-written HTML and this keeps the checker dependency-free.
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -69,6 +69,15 @@ export function checkDeck(html, opts = {}) {
       }
     }
 
+    const lit = attr(s.attrs, "data-lit");
+    if (lit !== null && lit.trim() !== "all") {
+      for (const p of lit.trim().split(/\s+/)) {
+        if (!(opts.parts || new Set()).has(p)) {
+          errors.push(`${where}: data-lit part "${p}" is not in the diagram`);
+        }
+      }
+    }
+
     const notes =
       (/<aside class="notes">([\s\S]*?)<\/aside>/.exec(s.body) || [])[1] || "";
     for (const mk of NOTE_MARKERS) {
@@ -98,8 +107,9 @@ function leafSections(html) {
   return out;
 }
 
-const attr = (attrs, name) =>
-  (new RegExp(`${name}="([^"]*)"`).exec(attrs) || [])[1] ?? null;
+function attr(attrs, name) {
+  return (new RegExp(`${name}="([^"]*)"`).exec(attrs) || [])[1] ?? null;
+}
 
 // One entry per topic slide: what the visual review checks each screenshot against.
 export function deckManifest(html) {
@@ -124,9 +134,23 @@ export function deckManifest(html) {
   return out;
 }
 
+// Part names present in the built diagram (<g data-part="…">).
+function diagramParts(dir) {
+  const p = join(dir, "assets/diagram/architecture.svg");
+  if (!existsSync(p)) return new Set();
+  return new Set(
+    [...readFileSync(p, "utf8").matchAll(/data-part="([^"]+)"/g)].map(
+      (m) => m[1],
+    ),
+  );
+}
+
 function main(dir) {
   const html = readFileSync(join(dir, "index.html"), "utf8");
-  const errors = checkDeck(html, { parts: new Set(), scenes: new Set() });
+  const errors = checkDeck(html, {
+    parts: diagramParts(dir),
+    scenes: new Set(),
+  });
   for (const e of errors) console.log(e);
   console.log(errors.length ? `${errors.length} problem(s)` : "deck-check: ok");
   process.exit(errors.length ? 1 : 0);
