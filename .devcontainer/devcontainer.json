@@ -24,7 +24,7 @@
   // instead run `pixi run hub-login` (a walkthrough step) and type the code.
   "secrets": {
     "OKF_HUB_URL": {
-      "description": "Optional. Base URL of the okf-memory-rs hub (for example https://hub.example.org). You can enter it later with pixi run hub-login."
+      "description": "Optional. Leave empty to use the presentation's hub (https://tcss558-okf-hub.uwssec.org); set it only to use a different okf-memory-rs hub."
     },
     "OKF_HUB_TOKEN": {
       "description": "Optional. The presentation code. You can enter it later with pixi run hub-login."

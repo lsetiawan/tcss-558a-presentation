@@ -7,9 +7,13 @@
 #   HUB_BUNDLE        OKF_HUB_BUNDLE, default demo
 #
 # Codespaces secrets (OKF_HUB_URL, OKF_HUB_TOKEN) win. Otherwise the values
-# come from the file hub-login writes, outside the repository.
+# come from the file hub-login writes, outside the repository. With neither,
+# the URL falls back to the presentation's hub, so attendees only type a code.
 
 HUB_SAVED_FILE="${XDG_CONFIG_HOME:-${HOME}/.config}/okf-hub/hub.env"
+# The live demo hub, deployed from cdcore09/tcss-558a (infrastructure/aks-demo).
+# A URL, not a secret: the presentation code is what grants access.
+HUB_DEFAULT_URL="https://tcss558-okf-hub.uwssec.org"
 
 hub_saved_value() {
   [ -f "${HUB_SAVED_FILE}" ] || return 0
@@ -35,6 +39,7 @@ hub_token_is_safe() {
 load_hub_settings() {
   HUB_URL="${OKF_HUB_URL:-}"
   [ -n "${HUB_URL}" ] || HUB_URL="$(hub_saved_value OKF_HUB_URL)"
+  [ -n "${HUB_URL}" ] || HUB_URL="${HUB_DEFAULT_URL}"
   HUB_URL="$(hub_normalize_url "${HUB_URL}")"
 
   if [ -n "${OKF_HUB_TOKEN:-}" ]; then

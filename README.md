@@ -14,7 +14,8 @@ You need:
   education plan all work. Models and usage come from your own Copilot plan;
   there is no other gateway or API key. If your organization manages your
   Copilot seat, its policy must allow MCP servers.
-- **The hub URL and the presentation code** from the presenter.
+- **The presentation code** from the presenter. The Codespace already points at
+  the presentation's hub, `https://tcss558-okf-hub.uwssec.org`.
 
 Steps:
 
@@ -22,7 +23,7 @@ Steps:
 2. Wait for setup to finish. The **okf-memory-rs Hub Demo** walkthrough opens on
    its own (reopen it from **Help > Welcome**).
 3. At the **Enter the presentation code** step, type the code the presenter
-   shows (and the hub URL, if asked). Or run it from a terminal:
+   shows. Or run it from a terminal:
 
    ```bash
    pixi run hub-login
@@ -33,9 +34,10 @@ Steps:
    bundle, then writing and colliding on shared concepts.
 
 Prefer not to type the code in the Codespace? On GitHub's **New with options**
-page, fill in the recommended secrets `OKF_HUB_URL` and `OKF_HUB_TOKEN` (and
-optionally `OKF_HUB_BUNDLE`, default `demo`) instead. They take precedence over
-`hub-login`.
+page, fill in the recommended secret `OKF_HUB_TOKEN` (and optionally
+`OKF_HUB_BUNDLE`, default `demo`) instead. Set `OKF_HUB_URL` too only to use a
+different hub. These secrets take precedence over `hub-login` and the default
+URL.
 
 To check the connection from a terminal at any time:
 
