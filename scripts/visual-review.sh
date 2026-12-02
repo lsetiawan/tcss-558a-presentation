@@ -63,6 +63,23 @@ echo "visual-review: capturing $deck ${slides:+(slides $slides) }→ $out"
 
 node "$root/scripts/check-deck.mjs" "$dir" --manifest >"$out/manifest.json"
 
+# Second pass for topic slides with a lab scene: ?export=scene shows the scene
+# finished, before the "what we use" beat swaps it for the diagram. Only the
+# slides the first pass captured.
+lab_slides="$(node -e '
+  const m = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
+  const shot = new Set(process.argv.slice(2).map((f) => Number(f.split("_")[1])));
+  console.log(m.filter((s) => s.lab && shot.has(s.n)).map((s) => s.n).join(","));
+' "$out/manifest.json" $(cd "$out" && ls deck_*.png 2>/dev/null))"
+if [[ -n "$lab_slides" ]]; then
+  echo "visual-review: capturing lab scenes on slides $lab_slides"
+  (cd "$out" && npm exec --yes --package=decktape@3.12.0 -- decktape reveal \
+    --size 1280x720 --pause 1500 --load-pause 1500 \
+    --screenshots --screenshots-directory . --screenshots-size 1280x720 \
+    --slides "$lab_slides" "${chrome_args[@]}" \
+    "http://127.0.0.1:$port/index.html?export=scene" scene.pdf) >>"$out/decktape.log" 2>&1
+fi
+
 shopt -s nullglob
 images=("$out"/*.png)
 [[ ${#images[@]} -gt 0 ]] || { echo "visual-review: no screenshots captured (see $out/decktape.log)" >&2; exit 1; }
@@ -73,7 +90,11 @@ prompt="$(cat "$root/scripts/visual-review-prompt.md")
 
 ## Screenshots
 
-Files, in slide order: $(for img in "${images[@]}"; do printf '%s ' "$(basename "$img")"; done)
+Files: $(for img in "${images[@]}"; do printf '%s ' "$(basename "$img")"; done)
+
+\`deck_<n>_*.png\` is slide n finished (every build shown). For topic slides
+with a lab scene there is also \`scene_<n>_*.png\`: the same slide just before
+its “what we use” beat, with the lab scene on its last step. Judge both.
 
 ## Manifest (topic slides only; n = slide number)
 

@@ -30,7 +30,7 @@ topic slides, no gradients behind text, no glassmorphism or glow.
 
 | Role  | Font                                         | Size / weight                                    | Notes                                   |
 | ----- | -------------------------------------------- | ------------------------------------------------ | --------------------------------------- |
-| Title | Encode Sans Compressed (`--font-compressed`) | 60 px / 700, tight leading 1.0, tracking -0.01em | 2–5 words, sentence case                |
+| Title | Encode Sans Compressed (`--font-compressed`) | 52 px / 700, tight leading 1.0, tracking -0.01em | 2–4 words, one line, sentence case      |
 | Beat  | Open Sans (`--font-body`)                    | 24 px / 400, leading 1.3                         | the one key term per beat in 600 weight |
 | Label | Encode Sans Compressed                       | 17 px / 700, caps, tracking 0.1em                | eyebrow, beat labels, hint, footer      |
 

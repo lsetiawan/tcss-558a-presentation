@@ -7,13 +7,19 @@ can see. Do not edit any files.
 
 - Topic slides: a text column on the left (eyebrow, title, three beats labeled
   "Concept · <name>", "Options · <name>", "What we use · <name>", and a hint
-  line) and one stage on the right. In the finished state the stage shows a
+  line that fades out once the last beat shows, so it is absent in the finished
+  state) and one stage on the right. In the finished state the stage shows a
   hand-drawn architecture diagram: the parts in the manifest's `lit` list are
-  drawn dark, every other part faded to about 20% opacity.
+  drawn dark, every other part faded to about 20% opacity, and the view zooms
+  toward the lit parts. Before that beat the stage shows an animated lab scene
+  (the scene screenshot).
 - Each beat is at most 12 words. No paragraphs, no lists longer than three.
 - Three type sizes per topic slide (title, beat, label). Text at least 17 px.
 - Paper background with a faint grid on topic slides; dark purple on title and
   section slides. Teal is decoration only, never text on paper.
+- Inside lab scenes the lab palette is allowed for text and marks: message
+  #9c5a00, ok (dark green) #0b7560, bad #c43530, role #7a4cc4, accent #4b2e83.
+  It is not the signature teal (#2ad2c9).
 - The look is an engineer's field notebook: hand-drawn diagrams and animated lab
   scenes are the signature. Generic AI styling (glossy gradients, glow, stock
   imagery, emoji, glassmorphism) is a defect.

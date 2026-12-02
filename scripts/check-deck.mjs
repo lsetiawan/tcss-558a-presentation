@@ -41,6 +41,8 @@ function byClass(body, ...classes) {
   while ((m = re.exec(body))) {
     const list = m[2].split(/\s+/);
     if (classes.every((c) => list.includes(c))) return m[3];
+    // Not it: keep scanning inside this element (it may wrap the target).
+    re.lastIndex = m.index + 1;
   }
   return null;
 }
@@ -78,19 +80,24 @@ export function checkDeck(html, opts = {}) {
       }
     }
 
+    // data-lab may list several scenes, each with its own from/to slice.
     const lab = attr(s.attrs, "data-lab");
     if (lab !== null) {
-      if (!(opts.scenes || new Set()).has(lab)) {
-        errors.push(`${where}: data-lab scene "${lab}" is not defined`);
+      const nums = (name) =>
+        (attr(s.attrs, name) || "").trim().split(/\s+/).map(Number);
+      const ids = lab.trim().split(/\s+/);
+      const froms = nums("data-lab-from");
+      const tos = nums("data-lab-to");
+      for (const id of ids) {
+        if (!(opts.scenes || new Set()).has(id)) {
+          errors.push(`${where}: data-lab scene "${id}" is not defined`);
+        }
       }
-      const from = Number(attr(s.attrs, "data-lab-from") ?? 0);
-      const to = Number(attr(s.attrs, "data-lab-to") ?? 0);
+      const span = ids.reduce((n, _, i) => n + (tos[i] - froms[i]), 0);
       const steps = (s.body.match(/class="fragment lab-step"/g) || []).length;
-      if (steps !== to - from) {
+      if (steps !== span) {
         errors.push(
-          `${where}: ${steps} lab-step fragment(s), data-lab-to − data-lab-from = ${
-            to - from
-          }`,
+          `${where}: ${steps} lab-step fragment(s), data-lab-to − data-lab-from = ${span}`,
         );
       }
     }

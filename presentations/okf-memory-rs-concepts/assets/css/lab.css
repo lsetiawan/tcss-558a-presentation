@@ -51,3 +51,23 @@
 .lab-host .ask {
   display: none;
 }
+/* In the deck a scene sits straight on the paper, like the diagram that
+   replaces it; no card chrome. Content zoomed by lab-bridge.js may reach the
+   edge mid-animation, so don't clip it. */
+.lab-host.card {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  overflow: visible;
+}
+.lab-host .stage {
+  overflow: visible;
+}
+/* Heavier strokes than the lecture page: the scene must outweigh the title in
+   a squint at slide distance (Codex review, slide 18). CSS beats the engine's
+   stroke-width presentation attributes. Nodes only: links and
+   messages keep their own weights. */
+.lab-host .stage circle {
+  stroke-width: 3;
+}

@@ -7,6 +7,11 @@
  * The scene host is <div class="card lab-host" data-scene="s004-bully"> in the
  * slide's .scene-layer.
  *
+ * A slide can show several scenes in turn: data-lab="s004-bully s005-raft"
+ * with matching space-separated data-lab-from / data-lab-to. Lab-step
+ * fragments fill the first scene's slice, then the next; the host of the
+ * scene being stepped gets .is-active (topic.css shows only that one).
+ *
  * The bridge is state-based: on every Reveal event it computes the step the
  * scene should be on and moves it there. One step forward animates; anything
  * else (back, deep link, slide change) jumps without animation. ?export
@@ -15,6 +20,20 @@
   "use strict";
 
   const labTarget = (from, to, visible) => Math.min(from + visible, to);
+
+  // Per-scene targets and the scene being stepped, for `visible` lab steps
+  // spread over consecutive slices [froms[i], tos[i]].
+  function labPlan(froms, tos, visible) {
+    let offset = 0;
+    let active = 0;
+    const targets = froms.map((from, i) => {
+      const mine = Math.max(0, visible - offset);
+      if (i > 0 && visible > offset) active = i;
+      offset += tos[i] - from;
+      return labTarget(from, tos[i], mine);
+    });
+    return { targets, active };
+  }
 
   // What to do with a scene now on step idx that should be on target.
   function labAction({ idx, target, animate, exporting, to }) {
@@ -28,23 +47,69 @@
     typeof location !== "undefined" &&
     new URLSearchParams(location.search).has("export");
 
-  function syncLab(slide, animate) {
-    const id = slide && slide.getAttribute("data-lab");
-    if (!id) return;
+  // viewBox that frames the drawn content (an SVG getBBox) with padding.
+  function fitViewBox(bb, pad) {
+    if (!bb || !bb.width || !bb.height) return null;
+    return [bb.x - pad, bb.y - pad, bb.width + 2 * pad, bb.height + 2 * pad]
+      .map((n) => Math.round(n))
+      .join(" ");
+  }
+
+  // The lecture scenes draw on a fixed 800-unit canvas with room for page
+  // controls; in the 760 px stage their labels came out ~10 px. Zoom each
+  // scene to what it draws by the end of its slice, once, the first time its
+  // slide is shown (getBBox needs a rendered slide).
+  const fitted = new Set();
+  async function fitScene(id, to) {
     const api = window.Lab && window.Lab.get(id);
-    if (!api) return;
-    const from = Number(slide.getAttribute("data-lab-from") || 0);
-    const to = Number(slide.getAttribute("data-lab-to") || 0);
+    const host = document.querySelector(`[data-scene="${id}"]`);
+    const svg = host && host.querySelector("svg");
+    if (!api || !svg) return;
+    host.style.visibility = "hidden";
+    await api.goto(to);
+    const vb = fitViewBox(svg.getBBox(), 24);
+    if (vb) {
+      svg.setAttribute("viewBox", vb);
+      fitted.add(id);
+    }
+    await api.goto(0);
+    host.style.visibility = "";
+  }
+
+  const list = (slide, name) =>
+    (slide.getAttribute(name) || "").trim().split(/\s+/).filter(Boolean);
+
+  function syncLab(slide, animate) {
+    const ids = slide ? list(slide, "data-lab") : [];
+    if (!ids.length) return;
+    const froms = list(slide, "data-lab-from").map(Number);
+    const tos = list(slide, "data-lab-to").map(Number);
     const visible = slide.querySelectorAll(".fragment.lab-step.visible").length;
-    const act = labAction({
-      idx: api.idx,
-      target: labTarget(from, to, visible),
-      animate,
-      exporting: exporting(),
-      to,
+    const todo = ids.filter((id) => !fitted.has(id));
+    if (todo.length && slide === Reveal.getCurrentSlide()) {
+      Promise.all(todo.map((id) => fitScene(id, tos[ids.indexOf(id)]))).then(
+        () => syncLab(slide, false),
+      );
+      return;
+    }
+    const exp = exporting();
+    const plan = labPlan(froms, tos, visible);
+    const active = exp ? ids.length - 1 : plan.active;
+    ids.forEach((id, i) => {
+      const host = slide.querySelector(`[data-scene="${id}"]`);
+      if (host) host.classList.toggle("is-active", i === active);
+      const api = window.Lab && window.Lab.get(id);
+      if (!api) return;
+      const act = labAction({
+        idx: api.idx,
+        target: plan.targets[i],
+        animate: animate && i === active,
+        exporting: exp,
+        to: tos[i],
+      });
+      if (act.op === "next") api.next();
+      else if (act.op === "goto") api.goto(act.k);
     });
-    if (act.op === "next") api.next();
-    else if (act.op === "goto") api.goto(act.k);
   }
 
   function initLabBridge() {
@@ -70,5 +135,6 @@
   if (typeof window !== "undefined") {
     (window.DeckBoot = window.DeckBoot || []).push(initLabBridge);
   }
-  if (typeof module !== "undefined") module.exports = { labTarget, labAction };
+  if (typeof module !== "undefined")
+    module.exports = { labTarget, labPlan, labAction, fitViewBox };
 })();

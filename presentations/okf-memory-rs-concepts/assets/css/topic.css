@@ -15,7 +15,7 @@
   --signature: var(--color-teal-500);
   --rule: var(--color-gold-500);
 
-  --t-title: 60px;
+  --t-title: 52px; /* one line for 2–4 words in the 400 px column */
   --t-beat: 24px;
   --t-label: 17px;
 
@@ -204,4 +204,44 @@
    space in the text column. Reveal still toggles .visible on them. */
 .reveal section.topic .fragment.lab-step {
   display: none;
+}
+
+/* Several lab scenes on one slide stack in the scene layer; lab-bridge.js
+   marks the one being stepped .is-active. */
+.reveal section.topic .scene-layer > .lab-host {
+  position: absolute;
+  inset: 0;
+  transition: opacity var(--t-swap) var(--ease);
+}
+.reveal section.topic .scene-layer > .lab-host:not(.is-active) {
+  opacity: 0;
+}
+
+/* ?export=scene (scripts/visual-review.sh): the lab scene's finished state,
+   before the "what we use" beat. */
+.export-scene .reveal section.topic .beat.ours {
+  visibility: hidden;
+}
+
+/* When the diagram zooms toward lit parts, faded neighbours run off the
+   stage; fade the edges instead of cutting them. */
+#arch-dock {
+  -webkit-mask-image: linear-gradient(
+      to right,
+      transparent,
+      #000 6%,
+      #000 94%,
+      transparent
+    ),
+    linear-gradient(to bottom, transparent, #000 6%, #000 94%, transparent);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(
+      to right,
+      transparent,
+      #000 6%,
+      #000 94%,
+      transparent
+    ),
+    linear-gradient(to bottom, transparent, #000 6%, #000 94%, transparent);
+  mask-composite: intersect;
 }

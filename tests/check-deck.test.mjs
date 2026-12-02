@@ -145,3 +145,21 @@ test("matching lab slide passes", () => {
     [],
   );
 });
+
+test("two-scene slide counts steps across both", () => {
+  const html = labSlide("bully raft", "0 1", "3 4", 6);
+  const scenes = new Set(["bully", "raft"]);
+  assert.deepEqual(checkDeck(html, { ...opts, scenes }), []);
+  const errs = checkDeck(labSlide("bully raft", "0 1", "3 4", 5), {
+    ...opts,
+    scenes,
+  });
+  assert.equal(errs.length, 1);
+});
+
+test("beats nested in the frame wrapper are found", () => {
+  const html = topic()
+    .replace(/(<section[^>]*>)/, '$1<div class="frame"><div class="col">')
+    .replace("<aside", "</div></div><aside");
+  assert.deepEqual(checkDeck(html, opts), []);
+});
