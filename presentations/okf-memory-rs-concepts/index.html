@@ -989,7 +989,7 @@
         <!-- ============================================================ 08 DISSEMINATION -->
         <section
           class="topic"
-          data-lit="peer-net"
+          data-lit="cluster peer-net"
           data-lab="s002-tree"
           data-lab-from="0"
           data-lab-to="3"
@@ -1812,7 +1812,7 @@
                 Five members mask <b>f = 2</b> crashes; Byzantine would need
                 seven.
               </p>
-              <p class="hint">→ Commit with two followers down</p>
+              <p class="hint">→ Crash two, then count</p>
             </div>
             <div class="stage">
               <div class="scene-layer">
@@ -2031,9 +2031,7 @@
               <p class="eyebrow">Live demo · Don</p>
               <h2>Your turn</h2>
               <p class="beat" data-label="1 · Open">
-                <span class="demo-url"
-                  >codespaces.new/lsetiawan/<wbr />tcss-558a-presentation</span
-                >
+                The Codespace link below, on your laptop.
               </p>
               <p class="beat" data-label="2 · Sign in">
                 Presentation code:<br /><span class="demo-code"
@@ -2046,6 +2044,9 @@
             </div>
             <div class="stage"></div>
           </div>
+          <p class="demo-url">
+            codespaces.new/lsetiawan/tcss-558a-presentation
+          </p>
           <aside class="notes">
             <p>
               A · Don: Open the Codespace link on your laptop; it needs a GitHub
@@ -2080,7 +2081,7 @@
         <section class="paper motive" data-state="results">
           <div class="frame">
             <div class="col">
-              <p class="eyebrow">Results · E1, E2 (#173, #144)</p>
+              <p class="eyebrow">Results · Measured</p>
               <h2>Measured so far</h2>
               <p class="beat" data-label="Correctness · Don">
                 250 runs on one hub: <b>0</b> lost, duplicated or resurrected.
@@ -2089,34 +2090,34 @@
                 At 16 and 64 agents, more of our writes <b>survive</b>.
               </p>
               <p class="beat fragment" data-label="Honest caveat · Don">
-                At 100 ops, W2×16 reverses: upstream is faster.
+                At 100 ops, shared × 16 reverses: upstream is faster.
               </p>
             </div>
             <div class="stage">
               <div class="figure">
                 <p class="fig-note">
-                  Surviving writes/s · median of 10 pairs · ours (C₁) vs
-                  upstream (B1)
+                  Surviving writes/s · median of 10 pairs · our single hub vs
+                  upstream okf mcp
                 </p>
-                <div class="rows" style="--cols: 110px 1fr 1fr 140px">
+                <div class="rows" style="--cols: 170px 1fr 1fr 130px">
                   <div class="r head">
-                    <span>Cell</span><span>Ours</span><span>Upstream</span
+                    <span>Workload</span><span>Ours</span><span>Upstream</span
                     ><span>Upstream lost</span>
                   </div>
                   <div class="r ok">
-                    <b>W1 × 16</b><span>1,507</span><span>1,182</span
+                    <b>Own concept · 16</b><span>1,507</span><span>1,182</span
                     ><span>2 / run</span>
                   </div>
                   <div class="r ok">
-                    <b>W1 × 64</b><span>654</span><span>441</span
+                    <b>Own concept · 64</b><span>654</span><span>441</span
                     ><span>20 / run</span>
                   </div>
                   <div class="r ok">
-                    <b>W2 × 64</b><span>974</span><span>293</span
+                    <b>Shared · 64</b><span>974</span><span>293</span
                     ><span>1,422 / run</span>
                   </div>
                   <div class="r out">
-                    <b>W2 × 16</b><span>1,675 → 1,021</span
+                    <b>Shared · 16</b><span>1,675 → 1,021</span
                     ><span>1,392 → 1,204</span><span>260 / run</span>
                   </div>
                 </div>
@@ -2176,22 +2177,22 @@
                   </div>
                   <div class="r ok">
                     <b>H1</b><span>No lost writes under faults</span
-                    ><span>Holds on C₁ crashes (E1); cluster not run</span>
+                    ><span>Holds for crashes on one hub; cluster not run</span>
                   </div>
                   <div class="r">
                     <b>H2</b><span>Most conflicts are false</span
-                    ><span>Pending: no E4 rate vs B3 yet</span>
+                    ><span>Pending: no conflict-rate run vs upstream hub</span>
                   </div>
                   <div class="r ok">
                     <b>H3</b><span>Cost at 16+ agents</span
-                    ><span>3 of 4 cells hold; W2×16 mixed</span>
+                    ><span>3 of 4 workloads hold; one mixed</span>
                   </div>
                   <div class="r">
                     <b>H4</b><span>Available with a majority</span
                     ><span>Smoke: minority got 0 acks of 1,082</span>
                   </div>
                   <div class="r ok">
-                    <b>E3</b><span>Need vector clocks?</span
+                    <b>Part.</b><span>Need vector clocks?</span
                     ><span>No: 0 avoidable conflicts, 27 cells</span>
                   </div>
                 </div>
@@ -2424,19 +2425,16 @@
                   <h3>How we used AI</h3>
                   <ul>
                     <li>
-                      <b>Claude Code</b> (Claude Opus) drafted the proposal from
-                      our notes and helped redesign the project from a spec we
-                      approved section by section.
+                      <b>Claude Code</b> helped draft and redesign the proposal.
                     </li>
                     <li>
-                      The prototype was built with <b>Claude Code</b> and
-                      <b>OpenAI Codex</b>; we reviewed and tested every change.
+                      <b>Claude Code</b> and <b>Codex</b> built code we reviewed
+                      and tested.
                     </li>
                     <li>
-                      This deck: Claude Code built the slides; Codex reviewed
-                      the screenshots. We checked every claim against the code.
+                      This deck: Claude built it, Codex reviewed it, we checked
+                      every claim.
                     </li>
-                    <li>We can explain every figure and every line.</li>
                   </ul>
                 </div>
               </div>

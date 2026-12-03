@@ -510,3 +510,21 @@
     linear-gradient(135deg, var(--color-purple-950), var(--color-purple-900));
   color: var(--color-white);
 }
+.reveal section.demo > .demo-url {
+  position: absolute;
+  left: 48px;
+  right: 48px;
+  bottom: 56px;
+  margin: 0;
+  padding: var(--u) calc(2 * var(--u));
+  border-left: 4px solid var(--color-teal-500);
+  background: #fff;
+  font-family: var(--font-mono);
+  font-size: 26px;
+  font-weight: 600;
+  color: var(--brand);
+}
+/* Nested (stacked) slides take focus too; no outline on the slide itself. */
+.reveal .slides > section > section:focus {
+  outline: none;
+}

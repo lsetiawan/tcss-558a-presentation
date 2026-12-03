@@ -24,12 +24,15 @@
 
   function initDemo() {
     const code = codeFromUrl(location.search);
-    document.querySelectorAll("section.demo").forEach((s) => renderCode(s, code));
+    document
+      .querySelectorAll("section.demo")
+      .forEach((s) => renderCode(s, code));
   }
 
   if (typeof window !== "undefined") {
     window.DeckDemo = { codeFromUrl, renderCode };
     (window.DeckBoot = window.DeckBoot || []).push(initDemo);
   }
-  if (typeof module !== "undefined") module.exports = { codeFromUrl, renderCode };
+  if (typeof module !== "undefined")
+    module.exports = { codeFromUrl, renderCode };
 })();

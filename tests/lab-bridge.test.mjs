@@ -95,3 +95,24 @@ test("fitViewBox pads the drawn content", () => {
 test("fitViewBox keeps the original box when nothing is drawn", () => {
   assert.equal(fitViewBox({ x: 0, y: 0, width: 0, height: 0 }, 20), null);
 });
+
+// Lab text must read at ≥ 17 px once a scene is fitted to the 760×520 stage.
+const {
+  textFloor,
+  floorSize,
+} = require("../presentations/okf-memory-rs-concepts/assets/js/lab-bridge.js");
+
+test("textFloor: units that render at minPx on the stage", () => {
+  // viewBox 800 wide on a 760 px stage: 0.95 px per unit → 17 px = 17.9 units.
+  assert.equal(textFloor("0 0 800 400", 760, 520, 17).toFixed(2), "17.89");
+  // height-bound: 400 tall on 520 → 1.3 px/unit (width allows 1.9) → 13.08.
+  assert.equal(textFloor("0 0 400 400", 760, 520, 17).toFixed(2), "13.08");
+  assert.equal(textFloor(null, 760, 520, 17), null);
+});
+
+test("floorSize: raises only text below the floor", () => {
+  assert.equal(floorSize("12", 15), "15");
+  assert.equal(floorSize("18", 15), null);
+  assert.equal(floorSize(null, 15), "15");
+  assert.equal(floorSize("12", null), null);
+});
