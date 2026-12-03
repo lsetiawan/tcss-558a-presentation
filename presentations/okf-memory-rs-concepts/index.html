@@ -109,12 +109,15 @@
           <aside class="notes">
             <p>
               A · Cordero: AI agents increasingly share a memory: a bundle of
-              small Markdown concept files in the Open Knowledge Format, served
-              to them over the Model Context Protocol. Don and I use this every
-              day at SSEC. Watch two agents. Both read version 3 of one file.
-              (→) A appends a line and is told "saved". (→) B, still holding
-              version 3, writes the whole file back with its own line. (→) A's
-              line is gone. A was acknowledged, and nobody was told anything
+              Markdown concept files in the Open Knowledge Format, served over
+              the Model Context Protocol. Two agents both read version 3 of one
+              file. (→) A appends a line and is told "saved". (→) B, still
+              holding version 3, writes the whole file back. (→) A's line is
+              gone, and nobody was told.
+            </p>
+            <p>
+              More: Don and I use this every day at SSEC. The concept files are
+              small. A's write was acknowledged, and nobody was told anything
               went wrong.
             </p>
             <p>
@@ -188,19 +191,27 @@
               A · Don: This is not a corner case. We ran N upstream okf mcp
               servers on one bundle for ten seconds; each agent created its own
               concept and appended to one of two shared ones. Every append was
-              acknowledged. Afterwards 27% were missing at 4 agents, 65% at 16,
-              79% at 64, with no conflict file to recover them from. Each bar is
-              the share of acknowledged appends missing from the final bundle.
+              acknowledged, yet 27% were missing at 4 agents, 65% at 16, 79% at
+              64, with no conflict file to recover them from.
             </p>
             <p>
-              B · Don: (→) We reported three bugs upstream. #51: the sync engine
-              kept its base only in memory, so deletes came back. #52: new
-              concepts in one folder collided on index.md; v0.6.2 fixes it with
-              a patch one of us wrote. #60: three replicas edit one file, each
+              More: each bar is the share of acknowledged appends missing from
+              the final bundle.
+            </p>
+            <p>
+              B · Don: (→) We reported three bugs upstream. #51: deletes came
+              back. #52: new concepts in one folder collided on index.md; v0.6.2
+              fixes it with a patch one of us wrote. #60: a committed edit
+              disappears among conflict copies; still open in v0.7.0. One gap
+              behind all three: the system doesn't record what a writer read, so
+              it can't tell concurrent from newer, or deleted from never
+              existed.
+            </p>
+            <p>
+              More: #51: the sync engine kept its base only in memory, so
+              deletes came back. #60: three replicas edit one file, each
               conflict copy overwrites the last at one fixed path, and a
-              committed edit disappears; still open in v0.7.0. One gap behind
-              all three: the system doesn't record what a writer read, so it
-              can't tell concurrent from newer, or deleted from never existed.
+              committed edit disappears.
             </p>
           </aside>
         </section>
@@ -302,16 +313,20 @@
           <aside class="notes">
             <p>
               A · Cordero: okf-memory-rs is a Rust implementation of that
-              tooling with the same MCP tools. (→) First, writers don't send
-              files, they send intents that name the version they read: the
-              base_version. (→) Second, a sequencer orders each bundle's writes
-              in one log, and it's replicated with Raft, so a write is
-              acknowledged only once a majority has stored it. (→) Third, the
-              sequencer applies a stale intent against the newest state:
-              different fields, tags or lines merge; a true overlap is kept as a
-              conflict record. Deletes are kept as death certificates, so they
-              stay deleted. It combines DynamoDB's consensus-replicated leader
-              with Dynamo's read-context writes.
+              tooling with the same MCP tools. (→) First, writers send intents
+              naming the version they read, the base_version. (→) Second, a
+              Raft-replicated sequencer orders each bundle's writes; a write is
+              acknowledged once a majority stores it. (→) Third, a stale intent
+              is applied against the newest state: disjoint changes merge, a
+              true overlap becomes a conflict record.
+            </p>
+            <p>
+              More: writers don't send files, they send intents. The sequencer
+              keeps each bundle's writes in one log. Different fields, tags or
+              lines merge; a true overlap is kept as a conflict record. Deletes
+              are kept as death certificates, so they stay deleted. It combines
+              DynamoDB's consensus-replicated leader with Dynamo's read-context
+              writes.
             </p>
             <p>
               B · Don: (→) Fourth, the same core runs as an offline replica on a
@@ -399,14 +414,17 @@
           </div>
           <aside class="notes">
             <p>
-              A · Cordero: Here's everything, and every later slide lights the
-              part it's about. Top: agents, the MCP clients. Four deployments of
-              one core: okf-mcp, a single process over stdio, our
-              no-distribution baseline; okf-hub, a central server that sequences
-              writes per bundle over SQLite or Postgres; the offline replica;
-              and a Cloudflare Worker that gives each bundle its own Durable
-              Object as the sequencer. (→) The cluster: five Raft members by
-              default, so it tolerates two crash failures. Each member is one
+              A · Cordero: Here's everything; every later slide lights the part
+              it's about. Top: agents, the MCP clients. Four deployments of one
+              core: okf-mcp, one process over stdio, our baseline; okf-hub, a
+              central server that sequences writes per bundle; the offline
+              replica; and a Cloudflare Worker with a Durable Object per bundle
+              as the sequencer. (→) The cluster: five Raft members by default,
+              so it tolerates two crash failures.
+            </p>
+            <p>
+              More: okf-mcp is the no-distribution baseline. okf-hub sequences
+              over SQLite or Postgres. Each cluster member is one
               okf-hub-cluster process. One static Raft group; its leader orders
               writes for every bundle, each bundle with its own sequence.
             </p>
@@ -474,28 +492,37 @@
           </div>
           <aside class="notes">
             <p>
-              A · Don: Architectural styles, lecture 1. Slide 12 sorts styles on
-              three axes. Coordination: centralized (one fixed server),
-              leader-based (one elected node), or peer-to-peer (all equal).
-              State: replicate full copies, or partition into shards.
-              Communication: synchronous or asynchronous. The scene runs the
-              centralized case: clients talk to one fixed router, the router
-              crashes, and nothing moves until someone repairs it. That single
-              point of failure is what the rest of our design works around.
+              A · Don: Architectural styles, lecture 1. Styles sort on three
+              axes: coordination (centralized, leader-based, peer-to-peer),
+              state (replicate or partition), communication (sync or async).
+              Here clients talk to one fixed router; it crashes and nothing
+              moves. We work around that single point of failure.
             </p>
             <p>
-              B · Cordero: One codebase, four deployments of the same MCP tools.
-              okf-mcp is one process over stdio, the no-distribution baseline.
-              okf-hub is client-server: one sequencer per bundle over SQLite or
-              Postgres. okf-hub-cluster is five Raft members, leader-based, each
-              with an mTLS TCP link to every other member. The Cloudflare Worker
-              gives each bundle its own Durable Object. So it is hybrid: agents
-              see a server; the server tier is peers that elect a leader. Not
-              done: pure peer-to-peer, since agents never talk to each other.
-              Contrast: Dynamo is symmetric peer-to-peer. Why: compare-and-swap
-              appends let any number of stateless hubs share one store, simpler
-              than tying us to one provider's runtime (crates/okf-hub/src/hub.rs
-              module doc; cloudflare/src/index.ts cellOf, idFromName(bundle);
+              More: slide 12 of lecture 1. Centralized: one fixed server;
+              leader-based: one elected node; peer-to-peer: all equal. State:
+              replicate full copies, or partition into shards. In the scene
+              nothing moves until someone repairs the router.
+            </p>
+            <p>
+              B · Cordero: One codebase, four deployments of the same MCP tools:
+              stdio baseline, hub, five-member Raft cluster, Cloudflare Worker.
+              Hybrid: agents see a server; the server tier is peers that elect a
+              leader. Not done: pure peer-to-peer, like Dynamo. Compare-and-swap
+              appends let stateless hubs share one store, simpler than one
+              provider's runtime.
+            </p>
+            <p>
+              More: okf-mcp is one process over stdio, the no-distribution
+              baseline. okf-hub is client-server: one sequencer per bundle over
+              SQLite or Postgres. okf-hub-cluster is five Raft members,
+              leader-based, each with an mTLS TCP link to every other member.
+              The Cloudflare Worker gives each bundle its own Durable Object.
+              Agents never talk to each other. Contrast: Dynamo is symmetric
+              peer-to-peer. Why: compare-and-swap appends let any number of
+              stateless hubs share one store, simpler than tying us to one
+              provider's runtime (crates/okf-hub/src/hub.rs module doc;
+              cloudflare/src/index.ts cellOf, idFromName(bundle);
               facts/cloudflare-worker-deployment-options).
             </p>
             <p>
@@ -542,28 +569,35 @@
           </div>
           <aside class="notes">
             <p>
-              A · Don: Distribution transparency, lecture 1: hiding that a
-              system's processes and resources are spread over many machines.
-              The ISO types: access, location, relocation, migration,
-              replication, concurrency, failure. The scene is email. Behind one
-              name sit many autonomous machines that cooperate only by messages.
-              Store-1 dies, the request is retried against the copy on store-2,
-              and the user never notices. The lecture's caveat: full
-              transparency is impossible, and sometimes unwise, because latency
-              and failures leak through.
+              A · Don: Distribution transparency, lecture 1: hiding that
+              processes and resources are spread over many machines. The scene
+              is email: store-1 dies, the request is retried on store-2, and the
+              user never notices. Full transparency is impossible: latency and
+              failures leak through.
             </p>
             <p>
-              B · Cordero: Access: the same MCP tools work online, offline on
-              the replica, and on the Worker. Location and replication: since
-              okf-memory-rs #210, a follower forwards a bearer /mcp call to the
-              leader. A signed (NIP-98) call still gets 421 not_leader with a
-              leader hint, because the signature binds it to the node it was
-              sent to; our client library rotates members and remembers the
-              leader. Failure: the offline replica answers reads from the server
-              log plus its pending ops. What we deliberately show: conflicts,
-              kept as records an agent settles with okf_resolve, and 504
-              outcome_unknown when we cannot tell whether a write committed.
-              Hiding either would mean guessing. Code:
+              More: the ISO types: access, location, relocation, migration,
+              replication, concurrency, failure. Behind one email name sit many
+              autonomous machines that cooperate only by messages. The lecture's
+              caveat: full transparency is impossible, and sometimes unwise.
+            </p>
+            <p>
+              B · Cordero: Access: the same MCP tools work online, offline, and
+              on the Worker. Location and replication: a follower forwards a
+              bearer call to the leader; a signed call gets 421 with a leader
+              hint. Failure: the offline replica answers reads. We deliberately
+              show conflicts and 504 outcome_unknown; hiding either would mean
+              guessing.
+            </p>
+            <p>
+              More: since okf-memory-rs #210, a follower forwards a bearer /mcp
+              call to the leader. A signed (NIP-98) call still gets 421
+              not_leader with a leader hint, because the signature binds it to
+              the node it was sent to; our client library rotates members and
+              remembers the leader. The offline replica answers reads from the
+              server log plus its pending ops. Conflicts are kept as records an
+              agent settles with okf_resolve; 504 outcome_unknown is when we
+              cannot tell whether a write committed. Code:
               crates/okf-hub/src/cluster/mcp.rs module doc, cluster/forward.rs;
               decision decisions/cluster-mcp-on-members.
             </p>
@@ -610,27 +644,36 @@
           </div>
           <aside class="notes">
             <p>
-              A · Cordero: Failure models, lecture 1: the ways a server can
-              break its spec. Crash: halts, but was correct until it stopped.
-              Omission: fails to send or receive a message. Timing: answers
-              outside the allowed time. Response: answers with a wrong value or
+              A · Cordero: Failure models, lecture 1: the ways a server breaks
+              its spec. Crash: it halts. Omission: a dropped message. Timing:
+              outside the allowed time. Response: a wrong value. Byzantine:
+              anything, even undetectably. The scene shows crash: the client
+              sees only silence.
+            </p>
+            <p>
+              More: crash: halts, but was correct until it stopped. Omission:
+              fails to send or receive a message. Response: a wrong value or
               state change. Byzantine, or arbitrary: anything at all, including
-              wrong output that cannot be detected. The scene shows crash: the
-              client sees silence, identical to omission or a slow server. The
-              eight fallacies, such as "the network is reliable" and "latency is
-              zero", are the assumptions that hide these.
+              wrong output that cannot be detected. In the scene, silence is
+              identical to omission or a slow server. The eight fallacies, such
+              as "the network is reliable" and "latency is zero", are the
+              assumptions that hide these.
             </p>
             <p>
               B · Don: We assume crash faults. Crash: SQLite fsyncs before we
-              ack, and five Raft members (2f+1, f = 2) keep going after two
-              crash. Omission: idempotent retries; Raft retransmits dropped
+              ack, and five Raft members survive two crashes. Omission:
+              idempotent retries; Raft retransmits. Timing: 504 outcome_unknown,
+              never a guess. Response: not masked; caught in tests. Byzantine:
+              out of scope; it needs 3f+1, seven members.
+            </p>
+            <p>
+              More: five members is 2f+1, f = 2. Raft retransmits dropped
               frames. Timing: a write not applied within 3 s answers 504
-              outcome_unknown, never a guess. Response: not masked; the history
-              checker detects wrong answers (lost or phantom writes) in tests.
-              Byzantine: out of scope. admit() rejects malformed peer frames,
-              but an authenticated member that lies is trusted; tolerating that
-              needs 3f+1, seven members for f = 2. Fallacies: frame and body
-              size caps, mTLS, TCP keepalive. Code:
+              outcome_unknown. Response: the history checker detects wrong
+              answers (lost or phantom writes) in tests. Byzantine: admit()
+              rejects malformed peer frames, but an authenticated member that
+              lies is trusted; tolerating that needs 3f+1, seven members for f =
+              2. Fallacies: frame and body size caps, mTLS, TCP keepalive. Code:
               crates/okf-harness/src/proxy.rs (drop, delay, duplicate),
               faults.rs (crash, pause, partition, netem); decision
               decisions/raft-rs-protobuf-2-risk.
@@ -678,26 +721,33 @@
           </div>
           <aside class="notes">
             <p>
-              A · Don: Failure detection, lecture 1, procedure B,
-              slow_or_dead.py. In an asynchronous system there is no bound on
-              processing or message delay, so a process cannot conclude that a
-              peer crashed; it may just be slow. Here the server is slow and
-              replies at 3 s, but the monitor's timeout is 1 s, so it declares
-              the server dead. Wrong. A longer timeout fixes that case and makes
-              a truly dead server slower to detect. No single timeout is right
-              for both.
+              A · Don: Failure detection, lecture 1. Asynchronous means no delay
+              bound, so slow and crashed look alike. Here the server replies at
+              3 s but the timeout is 1 s: declared dead, wrongly. A longer
+              timeout detects real crashes later. No timeout suits both.
             </p>
             <p>
-              B · Cordero: We cannot fix that, so every timeout leads to an
-              action that is safe whether the peer is slow or dead. Raft: the
-              leader heartbeats every 2 ticks of 50 ms; a follower that hears
-              nothing for 10 ticks, about 500 ms, starts an election. PreVote
-              keeps a cut-off node from inflating terms, and CheckQuorum makes a
-              leader that cannot hear a majority step down. A write not applied
-              within 3000 ms answers 504 outcome_unknown, and the client retries
-              with the same idempotency key. Peer links: 5 s keepalive and a 10
-              s TCP_USER_TIMEOUT drop half-open connections. Not guaranteed: a
-              perfect detector; a slow leader can be replaced needlessly. Code:
+              More: procedure B, slow_or_dead.py. With no bound on processing or
+              message delay, a process cannot conclude that a peer crashed; it
+              may just be slow. The monitor's timeout is 1 s. A longer timeout
+              fixes that case and makes a truly dead server slower to detect.
+            </p>
+            <p>
+              B · Cordero: We can't fix that, so every timeout triggers an
+              action safe either way. Raft starts an election after about 500 ms
+              of silence; a write not applied in 3 s answers 504
+              outcome_unknown, and the client retries with the same key. Not
+              guaranteed: a perfect detector.
+            </p>
+            <p>
+              More: the action is safe whether the peer is slow or dead. Raft:
+              the leader heartbeats every 2 ticks of 50 ms; a follower that
+              hears nothing for 10 ticks, about 500 ms, starts an election.
+              PreVote keeps a cut-off node from inflating terms, and CheckQuorum
+              makes a leader that cannot hear a majority step down. Write
+              timeout: 3000 ms; the retry uses the same idempotency key. Peer
+              links: 5 s keepalive and a 10 s TCP_USER_TIMEOUT drop half-open
+              connections. A slow leader can be replaced needlessly. Code:
               crates/okf-store/src/raft.rs config,
               crates/okf-hub/src/bin/okf-hub-cluster.rs flags,
               crates/okf-raft-peer/src/transport.rs tune().
@@ -746,28 +796,32 @@
           </div>
           <aside class="notes">
             <p>
-              A · Don: Scalability, lecture 1, in three dimensions. Size: one
-              central server runs out of CPU, disk and network. Geographic:
-              blocking round trips that are fine on a LAN hurt over a WAN.
-              Administrative: trust and policy do not cross organizational
-              boundaries; the book calls this the hardest. Its three techniques:
-              hide latency, partition the work, replicate the data. The scene
-              overloads one server, partitions keys across three, then
-              replicates near far-away users, which costs keeping copies
-              consistent.
+              A · Don: Scalability, lecture 1, in three dimensions: size,
+              geography, administration. The book's techniques: hide latency,
+              partition the work, replicate the data. The scene overloads one
+              server, partitions keys across three, then replicates near
+              far-away users, which costs keeping copies consistent.
             </p>
             <p>
-              B · Cordero: We partition by bundle. The hub keeps one cell per
-              bundle, a read lock for its view and a mutex for writes, so reads
-              run in parallel and different bundles write in parallel. On
-              Postgres, SELECT … FOR UPDATE on a bundle's head row lets any
-              number of stateless hubs share one database. On the Worker, each
-              bundle gets its own Durable Object. Not done: splitting one bundle
-              across writers. So one hot bundle caps near 140 writes/s on a
-              SQLite hub, because each append pays its own fsync of about 7 ms
-              (measured on an M4 Max). Alternative not taken: multi-leader
-              writes, faster for a hot bundle, but one sequencer is simpler and
-              gives one total order. Contrast: Dynamo partitions keys by
+              More: size: one central server runs out of CPU, disk and network.
+              Geographic: blocking round trips that are fine on a LAN hurt over
+              a WAN. Administrative: trust and policy do not cross
+              organizational boundaries; the book calls this the hardest.
+            </p>
+            <p>
+              B · Cordero: We partition by bundle: one cell per bundle, so
+              different bundles write in parallel. Not done: splitting one
+              bundle, so a hot bundle caps near 140 writes/s on a SQLite hub.
+              Not taken: multi-leader writes, faster for a hot bundle, but one
+              sequencer is simpler and gives one total order.
+            </p>
+            <p>
+              More: each cell has a read lock for its view and a mutex for
+              writes, so reads run in parallel. On Postgres, SELECT … FOR UPDATE
+              on a bundle's head row lets any number of stateless hubs share one
+              database. On the Worker, each bundle gets its own Durable Object.
+              The 140 writes/s cap: each append pays its own fsync of about 7 ms
+              (measured on an M4 Max). Contrast: Dynamo partitions keys by
               consistent hashing; we partition by bundle name. Code:
               crates/okf-hub/src/hub.rs Cell;
               architecture/concurrency-and-queues, docs/WORKER_SEQUENCER.md.
@@ -820,29 +874,35 @@
           <aside class="notes">
             <p>
               A · Cordero: Communication, lecture 2. RPC makes a remote call
-              look local: a stub marshals the arguments and the caller blocks
-              until the reply. Synchronous: the sender waits, until the
-              middleware accepts, the receiver receives, or the receiver
-              replies. Asynchronous: it continues at once. Persistent: the
-              middleware stores the message until delivery, so the two sides
-              need not run at the same time. Transient: dropped if the receiver
-              is down. First scene: synchronous after processing, the RPC case.
-              Second: a queue delivers to a receiver that was offline.
+              look local: the caller blocks until the reply. Synchronous senders
+              wait; asynchronous ones continue. Persistent: stored until
+              delivered; transient: dropped if the receiver is down. Scenes:
+              RPC, then a queue reaching an offline receiver.
             </p>
             <p>
-              B · Don: An agent's MCP tool call is JSON-RPC 2.0 over stdio or
-              POST /mcp: synchronous after processing, and transient. If the hub
-              is down the call fails; nothing stores it. An online ack means the
-              write is already on disk. An offline write on okf-replica is
-              asynchronous and persistent: it goes into an encrypted pending
-              table and is pushed in order when sync runs, maybe hours later.
-              Raft peer frames are one-way and transient: a full bounded queue
-              drops frames, and Raft retransmits. Not guaranteed: the replica
-              has no sync timer; sync runs only when asked. Alternative not
-              taken: a broker such as RabbitMQ, persistent too, but one more
-              server to run; a local SQLite table is simpler. Code:
-              crates/okf-sync/src/replica.rs pending table;
-              crates/okf-hub/src/mcp.rs.
+              More: a stub marshals the arguments. Synchronous: the sender waits
+              until the middleware accepts, the receiver receives, or the
+              receiver replies. Persistent means the two sides need not run at
+              the same time. First scene: synchronous after processing, the RPC
+              case.
+            </p>
+            <p>
+              B · Don: An MCP tool call is JSON-RPC: synchronous and transient;
+              if the hub is down, it fails. An offline replica write is
+              asynchronous and persistent, queued until sync. Not guaranteed:
+              sync runs only when asked. Not taken: a broker like RabbitMQ; a
+              local SQLite table is simpler.
+            </p>
+            <p>
+              More: JSON-RPC 2.0 over stdio or POST /mcp, synchronous after
+              processing; nothing stores it. An online ack means the write is
+              already on disk. An offline write on okf-replica goes into an
+              encrypted pending table and is pushed in order when sync runs,
+              maybe hours later. The replica has no sync timer. Raft peer frames
+              are one-way and transient: a full bounded queue drops frames, and
+              Raft retransmits. A broker such as RabbitMQ is persistent too, but
+              one more server to run. Code: crates/okf-sync/src/replica.rs
+              pending table; crates/okf-hub/src/mcp.rs.
             </p>
             <p>
               Q: Is your MCP call transient or persistent? Transient and
@@ -887,29 +947,37 @@
           </div>
           <aside class="notes">
             <p>
-              A · Don: Delivery semantics, lecture 2. The client cannot tell a
-              lost request from a lost reply; it only sees its timer expire.
-              At-most-once gives up: zero or one executions. At-least-once
-              resends until a reply: one or more. Exactly-once is not achievable
-              in general when servers crash. Idempotent means doing it twice has
-              the same effect as once, so at-least-once plus idempotence is
-              exactly-once in effect. The scene resends a transfer whose reply
-              was lost, and the money moves twice.
+              A · Don: Delivery semantics, lecture 2. A client cannot tell a
+              lost request from a lost reply. At-most-once: zero or one
+              executions. At-least-once: one or more. Exactly-once is not
+              achievable, but idempotent retries give it in effect. A resent
+              transfer moves the money twice.
+            </p>
+            <p>
+              More: the client only sees its timer expire. At-most-once gives
+              up; at-least-once resends until a reply. Exactly-once is not
+              achievable in general when servers crash. Idempotent means doing
+              it twice has the same effect as once, so at-least-once plus
+              idempotence is exactly-once in effect. The scene resends a
+              transfer whose reply was lost.
             </p>
             <p>
               B · Cordero: Our transport is at-least-once, and every write
-              carries an idempotency key, the lecture's sequence-number fix. The
-              store checks the key before the head, so a retry whose first
-              attempt committed is answered from the log even if the head moved.
-              The hub checks it before and after taking the bundle lock and
-              replays the original result; reusing a key for a different request
-              is refused. The replica gives each queued write a random key and
-              retries with it after a lost ack. Raft answers an applied key
-              after a ReadIndex and never proposes it again. Not guaranteed:
-              exactly-once delivery, only exactly-once effect. Alternative not
-              taken: at-most-once, simpler, but the client could not tell
-              whether its write landed. Code: crates/okf-store/src/lib.rs Store
-              trait, crates/okf-hub/src/hub.rs; architecture/hub-write-contract.
+              carries an idempotency key, the lecture's sequence-number fix. A
+              retry whose first attempt committed gets the original result;
+              reusing a key for a different request is refused. Not guaranteed:
+              exactly-once delivery, only effect. Not taken: at-most-once,
+              simpler, but clients couldn't tell whether writes landed.
+            </p>
+            <p>
+              More: the store checks the key before the head, so a retry whose
+              first attempt committed is answered from the log even if the head
+              moved. The hub checks it before and after taking the bundle lock
+              and replays the original result. The replica gives each queued
+              write a random key and retries with it after a lost ack. Raft
+              answers an applied key after a ReadIndex and never proposes it
+              again. Code: crates/okf-store/src/lib.rs Store trait,
+              crates/okf-hub/src/hub.rs; architecture/hub-write-contract.
             </p>
             <p>
               Q: Why not exactly-once delivery? Not achievable when servers
@@ -954,27 +1022,33 @@
           </div>
           <aside class="notes">
             <p>
-              A · Don: Dissemination, lecture 2. Tree: each node forwards only
-              to its children on a spanning tree; fewest messages, but one cut
-              link silences a subtree. Flooding: forward to every neighbour
-              except the sender; robust, at the cost of duplicates. Gossip: each
-              round, contact a random peer and share what you know; everyone
-              hears in about log N rounds, with no structure to maintain. The
-              scene runs the tree: three levels, every node reached.
+              A · Don: Dissemination, lecture 2. Tree: forward to children on a
+              spanning tree; fewest messages, but one cut link silences a
+              subtree. Flooding: forward to every neighbour; robust, with
+              duplicates. Gossip: each round, tell a random peer; everyone hears
+              in about log N rounds.
+            </p>
+            <p>
+              More: flooding forwards to every neighbour except the sender, at
+              the cost of duplicates. Gossip contacts a random peer and shares
+              what it knows, with no structure to maintain. The scene runs the
+              tree: three levels, every node reached.
             </p>
             <p>
               B · Cordero: We use none of the three. The Raft leader sends each
-              follower its log entries directly over that follower's mTLS link,
-              and retransmits, or sends a snapshot, to one that falls behind.
-              With five members, one hop from the leader is already the shortest
-              path, so a tree or gossip only adds hops. Replicas pull from a
-              hub, never from each other. Membership is static, so there is no
-              gossip-based membership either. Contrast: Dynamo gossips
+              follower its entries directly over its mTLS link. With five
+              members, one hop is already the shortest path. Not taken: gossip
+              scales to thousands of nodes but gives no single order; direct
+              replication is simpler and correct.
+            </p>
+            <p>
+              More: the leader retransmits, or sends a snapshot, to a follower
+              that falls behind. A tree or gossip only adds hops. Replicas pull
+              from a hub, never from each other. Membership is static, so there
+              is no gossip-based membership either. Contrast: Dynamo gossips
               membership; our Dynamo-style version-vector design is a proposal
-              only (architecture/availability-and-merge-roadmap). Alternative
-              not taken: gossip scales to thousands of nodes but gives no single
-              order; Raft needs a leader-ordered log, so direct replication is
-              simpler and correct. Code: crates/okf-hub/src/cluster/driver.rs
+              only (architecture/availability-and-merge-roadmap). Raft needs a
+              leader-ordered log. Code: crates/okf-hub/src/cluster/driver.rs
               per-peer queues.
             </p>
             <p>
@@ -1041,31 +1115,36 @@
           </div>
           <aside class="notes">
             <p>
-              A · Don: Lecture 3, physical clocks. A computer clock is a quartz
-              timer counting ticks. Crystals run at slightly different rates,
-              and the difference between two clocks is clock skew: drift is
-              about a microsecond per second, some 31 seconds a year. In the
-              scene B runs six minutes behind, so A's 10:10 send is stamped as
-              received at 10:05. A log ordered by stamps shows a receive before
-              its send. NTP estimates the offset from the four stamps of one
-              round trip, exact only when delay is symmetric; worldwide it gets
-              1–50 ms. Synchronized clocks still disagree.
+              A · Don: Lecture 3, physical clocks. Quartz clocks drift about a
+              microsecond per second, some 31 seconds a year. B runs six minutes
+              behind, so a stamp-ordered log shows a receive before its send.
+              NTP gets 1–50 ms worldwide. Synchronized clocks still disagree.
             </p>
             <p>
-              B · Cordero: We read the wall clock only for labels: the time on a
-              log entry, search recency, staleness warnings (one thin wrapper,
-              crates/okf-core/src/clock.rs). No write is ordered or accepted by
-              its timestamp. In the cluster, apply never reads a clock: the
-              leader stamps entry time and apply clamps it to be monotonic,
-              clock_ns = max(clock_ns, at) (crates/okf-store/src/raft_member.rs,
-              module doc and line 502). Tests skew member clocks on purpose
-              (clock_skew_ns) to show no log decision depends on them. What we
-              don't guarantee: that entry times match real time across members.
-              Not taken: last-writer-wins by timestamp. It is not correct under
-              skew; it silently drops the earlier-stamped write. Dynamo also
-              versions by vector clock, not wall time. Recorded:
-              architecture/availability-and-merge-roadmap ("avoid a blanket
-              last-write-wins rule").
+              More: a computer clock is a quartz timer counting ticks. Crystals
+              run at slightly different rates, and the difference between two
+              clocks is clock skew. In the scene A's 10:10 send is stamped as
+              received at 10:05. NTP estimates the offset from the four stamps
+              of one round trip, exact only when delay is symmetric.
+            </p>
+            <p>
+              B · Cordero: We read the wall clock only for labels, never to
+              order or accept a write. Cluster apply never reads a clock, and
+              tests skew member clocks to show it. Not guaranteed: entry times
+              match real time across members. Not taken: last-writer-wins by
+              timestamp; not correct under skew, dropping a write.
+            </p>
+            <p>
+              More: labels are the time on a log entry, search recency,
+              staleness warnings (one thin wrapper,
+              crates/okf-core/src/clock.rs). The leader stamps entry time and
+              apply clamps it to be monotonic, clock_ns = max(clock_ns, at)
+              (crates/okf-store/src/raft_member.rs, module doc and line 502).
+              Tests skew member clocks on purpose (clock_skew_ns) to show no log
+              decision depends on them. Last-writer-wins silently drops the
+              earlier-stamped write. Dynamo also versions by vector clock, not
+              wall time. Recorded: architecture/availability-and-merge-roadmap
+              ("avoid a blanket last-write-wins rule").
             </p>
             <p>
               Q: Why not run NTP and order by timestamp? NTP still leaves 1–50
@@ -1110,28 +1189,36 @@
           </div>
           <aside class="notes">
             <p>
-              A · Don: Lecture 3, ordering. Many applications only need to know
-              which of two events came first, and that can be agreed without any
-              global time. The book's example is make, which only asks whether
-              the source is newer than the object file. The compiler machine
-              stamps output.o 2144; you then edit output.c on a machine whose
-              clock is behind, it gets 2143, and make skips the rebuild. Make
-              needed order and used time to get it. Lamport counters and totally
-              ordered multicast give order with no wall clock.
+              A · Don: Lecture 3, ordering. Often we only need which event came
+              first, with no global time. The book's example is make: an edit on
+              a machine whose clock is behind gets an older stamp, and make
+              skips the rebuild.
             </p>
             <p>
-              B · Cordero: Our clock is the log. Each bundle has one sequencer:
-              a hub cell, a Durable Object, or the Raft leader. Every commit
-              appends at head + 1 or fails Stale, a compare-and-swap (Store
-              trait, "linearisable per bundle", crates/okf-store/src/lib.rs; CAS
-              at sqlite.rs:298 and raft.rs:519). A concept's version is the
-              sequence number of the last entry that touched it; a delete's
-              version is its death certificate. Every write sends base_version,
-              the version the writer read. Replicas keep a min_seq watermark and
-              refuse a hub whose head is behind it
+              More: make only asks whether the source is newer than the object
+              file. The compiler machine stamps output.o 2144; you then edit
+              output.c on a machine whose clock is behind, it gets 2143, and
+              make skips the rebuild. Make needed order and used time to get it.
+              Lamport counters and totally ordered multicast give order with no
+              wall clock.
+            </p>
+            <p>
+              B · Cordero: Our clock is the log. Each bundle has one sequencer,
+              and every commit appends at head + 1 or fails Stale: a
+              compare-and-swap. A concept's version is the sequence number of
+              its last change, and every write sends the base_version it read.
+              Not given: any order across bundles.
+            </p>
+            <p>
+              More: the sequencer is a hub cell, a Durable Object, or the Raft
+              leader. Store trait, "linearisable per bundle",
+              crates/okf-store/src/lib.rs; CAS at sqlite.rs:298 and raft.rs:519.
+              A concept's version is the sequence number of the last entry that
+              touched it; a delete's version is its death certificate. Replicas
+              keep a min_seq watermark and refuse a hub whose head is behind it
               (crates/okf-sync/src/replica.rs), so a replica's reads never go
-              backwards. What we don't give: any order across bundles. Recorded:
-              architecture/concurrency-and-queues, docs/WORKER_SEQUENCER.md.
+              backwards. Recorded: architecture/concurrency-and-queues,
+              docs/WORKER_SEQUENCER.md.
             </p>
             <p>
               Q: How many sequencers do you have? One per bundle in each
@@ -1179,31 +1266,36 @@
           </div>
           <aside class="notes">
             <p>
-              A · Cordero: Lecture 3, logical clocks. Happens-before: a → b if a
-              comes first on one process, or a sends a message that b receives,
-              transitively. If neither a → b nor b → a, the two are concurrent:
-              we cannot tell which came first, not that they ran in parallel. A
-              Lamport clock is one counter per node: add 1 before each event,
-              take max(C, t) + 1 on receive. It guarantees a → b implies C(a)
-              &lt; C(b), not the reverse, so it cannot detect concurrency.
-              Vector clocks keep N entries and can: incomparable vectors mean
-              concurrent.
+              A · Cordero: Lecture 3, logical clocks. If neither a → b nor b →
+              a, they're concurrent. A Lamport clock guarantees a → b implies
+              C(a) &lt; C(b), not the reverse, so it cannot detect concurrency.
+              Vector clocks can.
             </p>
             <p>
-              B · Don: We use none of them. One sequencer per bundle already
-              gives a total order, so happens-before collapses to one number,
-              the base_version the writer read. If another commit touched the
-              concept after that base, the write is concurrent with it: one line
-              in update(), stale = base_version != current version
-              (crates/okf-core/src/ops.rs:815). Blind writes with no base are
-              refused on a shared hub, so every write carries its read context.
-              Offline, the replica tags each queued op Base::Server,
+              More: happens-before: a → b if a comes first on one process, or a
+              sends a message that b receives, transitively. Concurrent means we
+              cannot tell which came first, not that they ran in parallel. A
+              Lamport clock is one counter per node: add 1 before each event,
+              take max(C, t) + 1 on receive. Vector clocks keep N entries;
+              incomparable vectors mean concurrent.
+            </p>
+            <p>
+              B · Don: We use none of them. One sequencer per bundle gives a
+              total order, so happens-before collapses to one number,
+              base_version. A later commit on that concept makes the write
+              concurrent. Not taken: vector clocks; simpler without an entry per
+              short-lived agent. Not detected: concurrency between replicas
+              committing independently; none do.
+            </p>
+            <p>
+              More: one line in update(), stale = base_version != current
+              version (crates/okf-core/src/ops.rs:815). Blind writes with no
+              base are refused on a shared hub, so every write carries its read
+              context. Offline, the replica tags each queued op Base::Server,
               AfterPending or Unresolved (crates/okf-sync/src/replica.rs:77) to
-              keep the chain between local ops. Not taken: Dynamo's vector
-              clocks. Simpler: no vector entry per short-lived agent, growing
-              without bound. What we don't detect: concurrency between replicas
-              that commit independently; they don't. Recorded:
-              architecture/availability-and-merge-roadmap.
+              keep the chain between local ops. Dynamo's vector clocks would
+              need a vector entry per short-lived agent, growing without bound.
+              Recorded: architecture/availability-and-merge-roadmap.
             </p>
             <p>
               Q: Why not vector clocks, like Dynamo? Dynamo lets many nodes
@@ -1249,31 +1341,39 @@
           </div>
           <aside class="notes">
             <p>
-              A · Cordero: Lecture 3 ends on conflicts. Two writes are
-              concurrent when neither happens-before the other; a conflict is
-              when nodes disagree on their order. The lecture's point: many
-              concurrent writes need no resolving, as long as the result is
-              consistent, like one person sending money while another posts an
-              announcement. In the scene P1 writes a, and later P2 writes b with
-              no read in between. There is no path from one to the other, so
-              they are concurrent, and P3 and P4 may see them in different
-              orders.
+              A · Cordero: Lecture 3 ends on conflicts. A conflict is when nodes
+              disagree on the order of concurrent writes. Many need no
+              resolving. P1 writes a, P2 writes b, with no path between them, so
+              P3 and P4 may see different orders.
+            </p>
+            <p>
+              More: two writes are concurrent when neither happens-before the
+              other. The lecture's point: many concurrent writes need no
+              resolving, as long as the result is consistent, like one person
+              sending money while another posts an announcement. In the scene P2
+              writes b later, with no read in between.
             </p>
             <p>
               B · Don: On a stale write the hub replays the intent against the
-              newest state rather than rejecting it, and an offline replica's
-              push gets the same treatment. Different concepts never conflict;
-              different fields of one concept both land. Tags and relations
-              merge as add-wins sets: concurrent adds survive, an add beats a
-              remove (merge_tags, merge_related in crates/okf-core/src/ops.rs).
-              Bodies get a three-way line merge (crates/okf-core/src/merge3.rs).
-              Only rewriting a line the other side also changed becomes a
-              conflict record, and current content stays put. okf_resolve
-              settles one open conflict: the agent sends its id, the full
-              resolved concept and the current version; a stale resolve is
-              refused (tools.rs resolve()). Not taken: last-writer-wins.
-              Simpler, but not correct: it drops an acknowledged write.
-              Recorded: ops.rs module doc, architecture/hub-write-contract.
+              newest state. Disjoint fields both land; tags and relations merge
+              as add-wins sets; bodies get a three-way line merge. Only
+              overlapping line edits become a conflict record, settled with
+              okf_resolve. Not taken: last-writer-wins; simpler, but it drops
+              acknowledged writes.
+            </p>
+            <p>
+              More: the hub replays rather than rejects, and an offline
+              replica's push gets the same treatment. Different concepts never
+              conflict; different fields of one concept both land. Add-wins:
+              concurrent adds survive, an add beats a remove (merge_tags,
+              merge_related in crates/okf-core/src/ops.rs). Three-way line
+              merge: crates/okf-core/src/merge3.rs. Only rewriting a line the
+              other side also changed becomes a conflict record, and current
+              content stays put. okf_resolve settles one open conflict: the
+              agent sends its id, the full resolved concept and the current
+              version; a stale resolve is refused (tools.rs resolve()).
+              Last-writer-wins is simpler, but not correct. Recorded: ops.rs
+              module doc, architecture/hub-write-contract.
             </p>
             <p>
               Q: Isn't add-wins just a CRDT? For tags and relations, yes: it
@@ -1321,30 +1421,36 @@
           </div>
           <aside class="notes">
             <p>
-              A · Cordero: Lecture 4, mutual exclusion. With no shared memory, a
-              lock on one machine can't stop another; exclusion must be built
-              from messages. Centralized is permission-based: a coordinator
-              grants, queues, and grants the queue head on release, three
-              messages per entry, but it is a single point of failure.
-              Ricart–Agrawala asks everyone with a Lamport time, lowest wins:
-              2(N−1) messages and N points of failure. Token ring: only the
-              token holder enters; a lost token must be regenerated. The book's
-              irony: the distributed one is the most fragile, so centralized is
-              what gets used.
+              A · Cordero: Lecture 4, mutual exclusion. Centralized: a
+              coordinator grants and queues, three messages per entry, but a
+              single point of failure. Ricart–Agrawala: 2(N−1) messages and N
+              points of failure. Token ring: a lost token must be regenerated.
+              So centralized is what gets used.
             </p>
             <p>
-              B · Don: We are centralized at every layer, but nobody holds a
-              lock across the network. An agent on an offline replica can be
-              gone for hours: a lock it held would block everyone, and a lock it
-              couldn't reach would block it. So writes are optimistic: send the
-              intent with base_version, and the sequencer checks it at commit.
-              In one hub process a per-bundle mutex serializes commits
+              More: with no shared memory, a lock on one machine can't stop
+              another; exclusion must be built from messages. The coordinator
+              grants the queue head on release. Ricart–Agrawala asks everyone
+              with a Lamport time, lowest wins. Token ring: only the token
+              holder enters. The book's irony: the distributed one is the most
+              fragile.
+            </p>
+            <p>
+              B · Don: We're centralized at every layer, but nobody holds a lock
+              across the network: an offline agent could block everyone for
+              hours. Writes are optimistic: send the intent with base_version,
+              and the sequencer checks it at commit. We offer agents no lock.
+              Cost: a hot bundle tops out near 140 writes/s.
+            </p>
+            <p>
+              More: an agent on an offline replica can be gone for hours: a lock
+              it held would block everyone, and a lock it couldn't reach would
+              block it. In one hub process a per-bundle mutex serializes commits
               (crates/okf-hub/src/hub.rs); between hub processes it is a
               compare-and-swap on the store head, and the loser retries with
               jittered backoff, up to 256 times. The Worker's Durable Object
               runs each command to completion; in the cluster the Raft leader
-              serializes and a follower forwards. We offer agents no lock. Cost:
-              a hot bundle tops out near 140 writes/s. Recorded:
+              serializes and a follower forwards. Recorded:
               architecture/concurrency-and-queues.
             </p>
             <p>
@@ -1393,25 +1499,33 @@
           </div>
           <aside class="notes">
             <p>
-              A · Don: Lecture 4, election. Many algorithms need one
-              coordinator. If it crashes, the survivors must agree on a new one.
-              Bully: the highest live ID always wins (three steps here: crash,
-              ELECTION upward, OK back). Ring: an election message laps the ring
-              collecting IDs. Both assume the highest ID is the right leader.
-              Raft (lecture 5): wait for a randomized timeout, then ask everyone
-              for a vote; a majority of five makes you leader.
+              A · Don: Lecture 4, election. A crashed coordinator needs a
+              successor. Bully: highest live ID wins. Ring: IDs collected around
+              a ring. Both assume the highest ID is right. Raft: wait a
+              randomized timeout, ask for votes; a majority of five wins.
             </p>
             <p>
-              B · Cordero: We use Raft, via the raft-rs crate, in
-              okf-hub-cluster. Why not Bully: highest ID ignores whose log is up
-              to date, so it can crown a node missing committed writes; Raft
-              only votes for a candidate whose log is at least as current. And
-              we needed Raft for replication anyway: one mechanism, not two.
-              Settings: election_tick 10, heartbeat_tick 2, pre_vote and
-              check_quorum on (crates/okf-store/src/raft.rs, raft_member.rs
+              More: many algorithms need one coordinator; if it crashes, the
+              survivors must agree on a new one. Ring: an election message laps
+              the ring collecting IDs. Bully here takes three steps: crash,
+              ELECTION upward, OK back. Raft is lecture 5: wait for a randomized
+              timeout, then ask everyone for a vote; a majority of five makes
+              you leader.
+            </p>
+            <p>
+              B · Cordero: We use Raft, via raft-rs, in okf-hub-cluster. Not
+              Bully: highest ID ignores whose log is current, so it can crown a
+              node missing committed writes; Raft only votes for an up-to-date
+              log. And we needed Raft for replication anyway: one mechanism, not
+              two. Not guaranteed: a minority side elects nobody.
+            </p>
+            <p>
+              More: Raft only votes for a candidate whose log is at least as
+              current. Settings: election_tick 10, heartbeat_tick 2, pre_vote
+              and check_quorum on (crates/okf-store/src/raft.rs, raft_member.rs
               tune()). PreVote stops a partitioned node inflating terms;
-              CheckQuorum makes a cut-off leader step down. What we don't
-              guarantee: a minority side elects nobody, so it can't take writes.
+              CheckQuorum makes a cut-off leader step down. A minority side
+              elects nobody, so it can't take writes.
             </p>
             <p>
               Q: What if two candidates split the vote? Both time out at
@@ -1480,29 +1594,35 @@
           </div>
           <aside class="notes">
             <p>
-              A · Cordero: Lecture 5, replication: keeping copies of the same
-              data on several nodes. Two reasons. Reliability: a crash does not
-              lose the data. Performance and availability: reads come from a
-              nearby copy and the load spreads. The price is consistency. A
-              write lands on one copy first; until it reaches the others, a read
-              elsewhere is stale. Tight consistency removes that by not
-              acknowledging until every copy has applied the write, which needs
-              global synchronization and is slow.
+              A · Cordero: Lecture 5, replication: copies of the same data on
+              several nodes, for reliability, performance and availability. The
+              price is consistency: until a write reaches every copy, reads
+              elsewhere are stale. Tight consistency waits for every copy before
+              acknowledging, which is slow.
+            </p>
+            <p>
+              More: reliability: a crash does not lose the data. Performance and
+              availability: reads come from a nearby copy and the load spreads.
+              A write lands on one copy first. Tight consistency does not
+              acknowledge until every copy has applied the write, which needs
+              global synchronization.
             </p>
             <p>
               B · Don: We replicate two ways. The cluster is a replicated state
-              machine: five members, each with its own SQLite database, and a
-              write is acknowledged once a majority, 3 of 5, holds it, not every
-              copy. Waiting for all five would be slower, and one dead member
-              would block every write. Apply never reads a clock, so every
-              member reaches the same state from the same log. The cost is
-              visible: every cluster /mcp reply carries x-okf-cluster-rounds,
-              the consensus rounds the call cost. The second kind is my offline
-              replica: a local copy of the server log plus a queue of pending
-              writes. Not guaranteed: the offline copy is current only after a
-              sync. Code: crates/okf-store/src/raft_member.rs (module doc),
-              crates/okf-sync/src/replica.rs, crates/okf-hub/src/cluster/mcp.rs
-              ROUNDS_HEADER.
+              machine: five members, and a write is acknowledged once 3 of 5
+              hold it. Waiting for all five would be slower, and one dead member
+              would block writes. Second, my offline replica. Not guaranteed:
+              it's current only after a sync.
+            </p>
+            <p>
+              More: each member has its own SQLite database. Apply never reads a
+              clock, so every member reaches the same state from the same log.
+              The cost is visible: every cluster /mcp reply carries
+              x-okf-cluster-rounds, the consensus rounds the call cost. The
+              offline replica is a local copy of the server log plus a queue of
+              pending writes. Code: crates/okf-store/src/raft_member.rs (module
+              doc), crates/okf-sync/src/replica.rs,
+              crates/okf-hub/src/cluster/mcp.rs ROUNDS_HEADER.
             </p>
             <p>
               Q: Why five copies, not three? Five mask two crashes (f = 2);
@@ -1547,30 +1667,38 @@
           </div>
           <aside class="notes">
             <p>
-              A · Don: Lecture 5, consistency models: the contract between a
-              data store and its clients about what a read may return. Strict: a
-              read sees the latest write in absolute time. Linearizable: one
-              order of all operations that respects real time. Sequential: every
-              node sees one same order, keeping each program's order. Causal:
-              only causally related writes must appear in the same order.
-              Eventual: with no new writes, all copies converge. Example 1: both
-              readers see b, then a. Sequential and causal, yes. But a was
-              written first, so it is not linearizable.
+              A · Don: Lecture 5, consistency models. Linearizable: one order of
+              all operations respecting real time. Sequential: one order
+              everyone sees. Causal: only causally related writes keep order.
+              Eventual: copies converge. Example 1: readers see b, then a,
+              though a came first: sequential, not linearizable.
+            </p>
+            <p>
+              More: a consistency model is the contract between a data store and
+              its clients about what a read may return. Strict: a read sees the
+              latest write in absolute time. Sequential keeps each program's
+              order. Causal: only causally related writes must appear in the
+              same order. Eventual: with no new writes, all copies converge.
+              Example 1 is also causal.
             </p>
             <p>
               B · Cordero: Cluster commits and reads are linearizable per
-              bundle, the same Store contract as the single hub, so a client
-              cannot tell which deployment it talks to. Reads use ReadIndex
-              (raft-rs ReadOnlySafe): a quorum confirms the leader's term before
-              the read is served, and a minority side never answers. Leader
-              leases would skip that round, so faster, but a lease is only
-              correct if clock drift is bounded, and we refuse to assume that.
-              Chubby's master serves reads under a lease; we pay one quorum
-              round per read. Don's offline replica is eventual, with
-              read-your-writes and monotonic reads through the min_seq
-              watermark. Not guaranteed: causal consistency offline. Code:
-              crates/okf-store/src/raft_member.rs module doc and read_index;
-              crates/okf-sync/src/replica.rs min_seq.
+              bundle, same as the single hub. Reads use ReadIndex: a quorum
+              confirms the leader first. Not taken: leader leases, faster, but
+              correct only with bounded clock drift. The offline replica is
+              eventual, with read-your-writes and monotonic reads. Not
+              guaranteed: causal consistency offline.
+            </p>
+            <p>
+              More: the same Store contract as the single hub, so a client
+              cannot tell which deployment it talks to. ReadIndex (raft-rs
+              ReadOnlySafe): a quorum confirms the leader's term before the read
+              is served, and a minority side never answers. Leases would skip
+              that round, but we refuse to assume bounded drift. Chubby's master
+              serves reads under a lease; we pay one quorum round per read.
+              Read-your-writes and monotonic reads come through the min_seq
+              watermark. Code: crates/okf-store/src/raft_member.rs module doc
+              and read_index; crates/okf-sync/src/replica.rs min_seq.
             </p>
             <p>
               Q: Sequential versus linearizable? Both give one global order;
@@ -1620,26 +1748,33 @@
           <aside class="notes">
             <p>
               A · Don: Lecture 6, goal 1: consistency protocols. Primary-based:
-              every write for an item goes to one primary, which orders it and
-              updates the backups; in blocking mode the client waits six message
-              delays but knows every copy has it. The primary is a single point
-              of failure for writes. Quorum-based: no primary; a write needs N_W
-              replicas and a read N_R. N_R + N_W &gt; N makes every read overlap
-              the latest write; N_W &gt; N/2 stops two writes both succeeding.
-              Here N = 12, N_R = 3, N_W = 10: 13 &gt; 12.
+              one primary orders every write, a single point of failure.
+              Quorum-based: a write needs N_W replicas, a read N_R. N_R + N_W
+              &gt; N makes reads overlap the latest write.
+            </p>
+            <p>
+              More: every write for an item goes to one primary, which orders it
+              and updates the backups; in blocking mode the client waits six
+              message delays but knows every copy has it. The primary is a
+              single point of failure for writes. Quorum-based has no primary.
+              N_W &gt; N/2 stops two writes both succeeding. Here N = 12, N_R =
+              3, N_W = 10: 13 &gt; 12.
             </p>
             <p>
               B · Cordero: We combine them. Raft is primary-based: only the
-              leader accepts a write; on a follower, submit_logged returns
-              NotLeader. Commit is quorum-based: an entry commits once a
-              majority holds it. A majority of 5 is 3, and any two sets of 3 out
-              of 5 share a member, so a new leader holds every committed write:
-              N_R = N_W = 3, N = 5, 6 &gt; 5. Dynamo tunes N, R, W with sloppy
-              quorums for availability; a fixed majority is simpler and keeps
-              commits linearizable. Since #210 a follower forwards bearer /mcp
-              calls to the leader; signed calls and the cluster API still get
-              421 with a leader hint. Not guaranteed: writes while no majority
-              is reachable. Code: raft_member.rs submit_logged;
+              leader accepts writes. Commit is quorum-based: 3 of 5; any two
+              majorities share a member, so a new leader holds every committed
+              write. Not taken: Dynamo's sloppy quorums; a fixed majority is
+              simpler and keeps commits linearizable. Not guaranteed: writes
+              with no reachable majority.
+            </p>
+            <p>
+              More: on a follower, submit_logged returns NotLeader. Any two sets
+              of 3 out of 5 share a member: N_R = N_W = 3, N = 5, 6 &gt; 5.
+              Dynamo tunes N, R, W with sloppy quorums for availability. Since
+              #210 a follower forwards bearer /mcp calls to the leader; signed
+              calls and the cluster API still get 421 with a leader hint. Code:
+              raft_member.rs submit_logged;
               crates/okf-hub/src/cluster/forward.rs;
               crates/okf-history/src/lib.rs majority().
             </p>
@@ -1689,25 +1824,32 @@
           <aside class="notes">
             <p>
               A · Don: Lecture 6, goal 2: fault masking by redundancy. A group
-              agrees on each operation, so f faulty members are hidden from the
-              client. The size depends on how nodes fail. Crash or omission,
-              where a node stops or goes silent: 2f + 1, so f + 1 correct nodes
-              still form a majority. Byzantine, where a node may lie: 3f + 1, so
-              correct answers outnumber liars. First scene: two of four
-              followers are down and the leader still commits with three of
-              five. Second: f = 1 silent node, three nodes, a majority of two
-              decides.
+              hides f faulty members. Crash or omission needs 2f + 1, so f + 1
+              correct nodes are a majority. Byzantine, where nodes may lie,
+              needs 3f + 1.
+            </p>
+            <p>
+              More: a group agrees on each operation, so f faulty members are
+              hidden from the client. Crash: a node stops; omission: it goes
+              silent. Byzantine: 3f + 1, so correct answers outnumber liars.
+              First scene: two of four followers are down and the leader still
+              commits with three of five. Second: f = 1 silent node, three
+              nodes, a majority of two decides.
             </p>
             <p>
               B · Cordero: We assume crash faults only. Five members, so f = 2:
-              any two can crash or be cut off and the other three still commit.
-              The chart default is five and says to use an odd number; a sixth
-              member would not raise f. Byzantine tolerance would need 3f + 1 =
-              7 members and a BFT protocol such as PBFT; Raft trusts every
-              member's messages, so we do not attempt it. We do harden the edge:
-              admit() validates every peer frame before decoding it, and peers
-              authenticate with pinned mTLS certificates. That stops a malicious
-              outsider, not a lying insider. Decision record:
+              any two can crash or be cut off and three still commit. Not taken:
+              Byzantine tolerance, which needs seven members and a protocol like
+              PBFT; Raft trusts members. Our edge checks stop a malicious
+              outsider, not a lying insider.
+            </p>
+            <p>
+              More: the chart default is five and says to use an odd number; a
+              sixth member would not raise f. Byzantine tolerance would need 3f
+              + 1 = 7 members and a BFT protocol such as PBFT; Raft trusts every
+              member's messages, so we do not attempt it. admit() validates
+              every peer frame before decoding it, and peers authenticate with
+              pinned mTLS certificates. Decision record:
               decisions/raft-rs-protobuf-2-risk. Code:
               infra/k3s/chart/okf-hub-cluster/values.yaml (replicas: 5),
               crates/okf-raft-peer/src/lib.rs admit().
@@ -1764,30 +1906,38 @@
           </div>
           <aside class="notes">
             <p>
-              A · Don: Lecture 6, goal 2: recovery by checkpointing, the cheaper
-              alternative to full redundancy. Each process saves its state to
-              stable storage; after a crash it restarts from a checkpoint, not
-              from zero. Coordinated checkpointing takes all checkpoints
-              together as one consistent global state. Independent checkpointing
-              lets each process save when it likes, then searches backward for a
-              recovery line: a set of checkpoints where no message is recorded
-              as received but never sent. That search can cascade, the domino
-              effect.
+              A · Don: Lecture 6, goal 2: recovery by checkpointing, cheaper
+              than full redundancy. Restart from a checkpoint, not zero.
+              Coordinated checkpoints form one consistent global state.
+              Independent ones need a backward search for a recovery line, which
+              can cascade: the domino effect.
             </p>
             <p>
-              B · Cordero: Each member checkpoints independently: every 1024
-              applied entries by default it serializes the state machine into
-              its SQLite database and compacts the log up to that index. SQLite
-              runs WAL with synchronous=FULL. On restart a member rebuilds from
-              snapshot plus remaining log; a lagging follower gets the leader's
-              snapshot in chunks checked against a SHA-256 manifest. No domino
-              effect: members never roll back to match each other, because the
-              replicated log, not message history, defines the state. Not
-              guaranteed: unlimited growth. A snapshot once hit SQLite's 1 GB
-              blob limit; now a write is refused (HTTP 507) before the next
-              checkpoint would not fit. Code: crates/okf-store/src/raft.rs
-              checkpoint(), check_room(); bug record
-              bugs/raft-checkpoint-exceeds-sqlite-blob-limit (#171).
+              More: each process saves its state to stable storage; after a
+              crash it restarts from a checkpoint. Coordinated checkpointing
+              takes all checkpoints together. Independent checkpointing lets
+              each process save when it likes; a recovery line is a set of
+              checkpoints where no message is recorded as received but never
+              sent.
+            </p>
+            <p>
+              B · Cordero: Each member checkpoints independently, every 1024
+              applied entries, and compacts its log. On restart it rebuilds from
+              snapshot plus remaining log. No domino effect: the replicated log,
+              not message history, defines the state. Not guaranteed: unlimited
+              growth; a write is refused before the next checkpoint would not
+              fit.
+            </p>
+            <p>
+              More: 1024 is the default. The member serializes the state machine
+              into its SQLite database and compacts the log up to that index.
+              SQLite runs WAL with synchronous=FULL. A lagging follower gets the
+              leader's snapshot in chunks checked against a SHA-256 manifest.
+              Members never roll back to match each other. A snapshot once hit
+              SQLite's 1 GB blob limit; now a write is refused (HTTP 507) before
+              the next checkpoint would not fit. Code:
+              crates/okf-store/src/raft.rs checkpoint(), check_room(); bug
+              record bugs/raft-checkpoint-exceeds-sqlite-blob-limit (#171).
             </p>
             <p>
               Q: Is that the lecture's coordinated checkpoint? No. Each member
@@ -1821,28 +1971,36 @@
           </div>
           <aside class="notes">
             <p>
-              A · Cordero: Lecture 6, with lecture 1's partition model. A crash
-              is easy; a partition is not, because a slow node and a dead one
-              look the same from outside. CAP: during a partition, keep
-              consistency or availability, not both. PACELC adds the normal
-              case: else, trade latency against consistency. Our detection is
-              timeouts, plus TCP keepalive and TCP_USER_TIMEOUT on peer links,
-              added after half-open connections left a Kubernetes cluster
-              leaderless for minutes (#207); recovery is now about 2 s.
+              A · Cordero: Lecture 6, with lecture 1's partition model. Slow and
+              dead look the same. CAP: during a partition, keep consistency or
+              availability. PACELC adds: else, latency or consistency. We detect
+              with timeouts and TCP keepalive, added after #207 left a
+              Kubernetes cluster leaderless.
+            </p>
+            <p>
+              More: a crash is easy; a partition is not. CAP: not both. PACELC's
+              else case is the normal case: trade latency against consistency.
+              Detection: timeouts, plus TCP keepalive and TCP_USER_TIMEOUT on
+              peer links, added after half-open connections left a Kubernetes
+              cluster leaderless for minutes (#207); recovery is now about 2 s.
             </p>
             <p>
               B · Don: The cluster is CP: a minority side never answers 200 with
-              data or a commit. Else, it pays a quorum round for consistency, so
-              PC/EC. The offline replica is the AP-ish part: it keeps reading
-              and writing through a partition and reconciles on sync. Like
-              Jepsen, the harness runs real processes under a seeded schedule of
-              crashes, pauses, iptables partitions and netem delay; a proxy
-              drops, delays and duplicates client requests; the simulator also
-              reorders; process tests skew member clocks. The history checker
-              then checks each run: no lost acknowledged write, no forks,
-              exactly-once, real-time order, no minority ack. Not guaranteed: it
-              covers the runs we execute, not every schedule. Code:
-              crates/okf-harness/src/faults.rs, proxy.rs;
+              data or a commit. Else, it pays a quorum round: PC/EC. The offline
+              replica is the AP-ish part. Like Jepsen, the harness runs real
+              processes under seeded faults, and a history checker checks each
+              run. Not guaranteed: schedules we don't run.
+            </p>
+            <p>
+              More: else, the cluster pays a quorum round for consistency. The
+              offline replica keeps reading and writing through a partition and
+              reconciles on sync. The harness runs a seeded schedule of crashes,
+              pauses, iptables partitions and netem delay; a proxy drops, delays
+              and duplicates client requests; the simulator also reorders;
+              process tests skew member clocks. The history checker checks: no
+              lost acknowledged write, no forks, exactly-once, real-time order,
+              no minority ack. It covers the runs we execute, not every
+              schedule. Code: crates/okf-harness/src/faults.rs, proxy.rs;
               crates/okf-history/src/lib.rs check(), isolated().
             </p>
             <p>
@@ -1891,12 +2049,16 @@
           <aside class="notes">
             <p>
               A · Don: Open the Codespace link on your laptop; it needs a GitHub
-              account with Copilot (Free works). The walkthrough opens on its
-              own. At "Enter the presentation code", type the code on screen.
-              Your Copilot agent then talks MCP to our hub: a five-member Raft
-              cluster, five pods on three AKS nodes, one per zone. Read the
-              shared demo bundle, ask a question it answers from the hub, then
-              all of you write to the same concepts at once.
+              account with Copilot (Free works). At "Enter the presentation
+              code", type the code on screen. Your Copilot agent then talks MCP
+              to our hub: five Raft members on three AKS nodes, one per zone.
+              Read the shared demo bundle, ask it a question, then all write to
+              the same concepts at once.
+            </p>
+            <p>
+              More: the walkthrough opens on its own. The hub is a five-member
+              Raft cluster: five pods on three AKS nodes, one per zone. The
+              question is one the bundle answers from the hub.
             </p>
             <p>
               B · Cordero: What to watch: every acknowledged write shows up;
@@ -1973,13 +2135,17 @@
               C₁ runs had zero lost, duplicated or resurrected writes.
             </p>
             <p>
-              B · Don: (→) E2 is cost. Each cell is workload × agents. W1: every
+              B · Don: (→) E2 is cost. Each cell is workload × agents. W1: each
               agent writes its own concept. W2: they share two. The number is
-              surviving writes per second: writes that are acknowledged AND in
-              the final bundle. Upstream acknowledges faster but loses writes,
-              so its surviving rate drops. (→) Honest caveat: W2 at 16 agents
-              with 100 ops per agent reverses; upstream beats us in 10 of 10
-              pairs. That cell is inconclusive for H3.
+              surviving writes per second: acknowledged AND in the final bundle.
+              Upstream acknowledges faster but loses writes. (→) Caveat: W2 at
+              16 agents with 100 ops per agent reverses; upstream beats us in 10
+              of 10 pairs; that cell is inconclusive for H3.
+            </p>
+            <p>
+              More: surviving writes are writes that are acknowledged AND in the
+              final bundle. Because upstream loses writes, its surviving rate
+              drops.
             </p>
             <p>
               Q: Is "surviving writes" fair to upstream? It's the only rate that
@@ -2034,13 +2200,16 @@
           </div>
           <aside class="notes">
             <p>
-              A · Don: Where each hypothesis stands. H1: holds for crash faults
+              A · Don: Where each hypothesis stands. H1 holds for crash faults
               on the single hub; the Raft cluster and network faults aren't run
               yet. H2 is untested: we have no conflict-rate comparison against
               the upstream hub. H3: three of four cells hold. H4: only a smoke
               test: with the leader isolated, the minority side acknowledged 0
-              of 1,082 writes, and a control that bypasses the quorum
-              acknowledges 36,081, so the metric works.
+              of 1,082 writes.
+            </p>
+            <p>
+              More: H4's control bypasses the quorum and acknowledges 36,081, so
+              the metric works.
             </p>
             <p>
               B · Don: E3, the partition sweep, is done: 27 cells plus 4
