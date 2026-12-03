@@ -2,7 +2,7 @@
   "name": "okf-hub-walkthrough",
   "displayName": "okf-memory-rs Hub Walkthrough",
   "description": "Get Started walkthrough: GitHub Copilot Chat using the okf-memory-rs hub as shared MCP memory.",
-  "version": "0.4.0",
+  "version": "0.6.0",
   "publisher": "lsetiawan",
   "license": "BSD-3-Clause",
   "engines": {
@@ -44,7 +44,7 @@
           {
             "id": "copilotAgentMode",
             "title": "Open Copilot Chat in Agent mode",
-            "description": "Sign in to GitHub Copilot if asked, then switch the chat mode picker to Agent. MCP tools are only used in Agent mode.\n[Open Copilot Chat](command:workbench.action.chat.open)",
+            "description": "Sign in to GitHub Copilot if asked, check that new chats start on Local, Autopilot and MAI Code 2 Flash, then switch the chat mode picker to Agent. MCP tools are only used in Agent mode.\n[Open Copilot Chat](command:workbench.action.chat.open)",
             "media": {
               "markdown": "media/step2-agent-mode.md"
             }
@@ -82,7 +82,7 @@
           {
             "id": "searchMemory",
             "title": "Ask the shared memory",
-            "description": "Have Copilot search and read the hub's bundle.\n[Open Copilot Chat](command:workbench.action.chat.open)",
+            "description": "Have Copilot search the demo bundle's lecture concepts and read what it finds.\n[Open Copilot Chat](command:workbench.action.chat.open)",
             "media": {
               "markdown": "media/step6-search.md"
             }
@@ -90,7 +90,7 @@
           {
             "id": "hubOnly",
             "title": "Ask without naming the hub",
-            "description": "This repository's AGENTS.md tells Copilot to answer from the okf-hub tools only, never from the repository's files. Ask a plain question and watch it go to the hub.\n[Open Copilot Chat](command:workbench.action.chat.open)",
+            "description": "This repository's AGENTS.md tells Copilot to answer from the okf-hub tools only, never from the repository's files. Ask a plain lecture question and watch it go to the hub.\n[Open Copilot Chat](command:workbench.action.chat.open)",
             "media": {
               "markdown": "media/step7-hub-only.md"
             }
@@ -106,7 +106,7 @@
           {
             "id": "writeMemory",
             "title": "Write to it",
-            "description": "Have Copilot record a concept of your own. Everyone else connected to the hub can find it right away.\n[Open Copilot Chat](command:workbench.action.chat.open)",
+            "description": "Have Copilot record a concept of your own and link it to a lecture concept. Everyone else connected to the hub can find it right away.\n[Open Copilot Chat](command:workbench.action.chat.open)",
             "media": {
               "markdown": "media/step9-write.md"
             }
@@ -114,7 +114,7 @@
           {
             "id": "collide",
             "title": "Edit the same concept at once",
-            "description": "Everyone edits one shared concept from the same starting version. No edit is lost: each one is applied, merged, or kept as a conflict you can resolve.\n[Open Copilot Chat](command:workbench.action.chat.open)",
+            "description": "Everyone edits the lecture's concurrent-writes concept from the same starting version. No edit is lost: each one is applied, merged, or kept as a conflict you can resolve.\n[Open Copilot Chat](command:workbench.action.chat.open)",
             "media": {
               "markdown": "media/step10-collide.md"
             }

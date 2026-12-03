@@ -10,6 +10,7 @@ Creating the Codespace did the setup:
   server, `okf-hub`, on the shared hub.
 
 The hub itself runs elsewhere and is shared by everyone in the demo. All of you
-read and write the same bundle (`demo` unless `OKF_HUB_BUNDLE` says otherwise).
+read and write the same bundle (`demo` unless `OKF_HUB_BUNDLE` says otherwise),
+which holds the TCSS 558 lecture study guides for sessions 1 to 5 as concepts.
 
 Nothing to do here. Check the step off.

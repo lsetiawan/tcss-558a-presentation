@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <PackageManifest Version="2.0.0" xmlns="http://schemas.microsoft.com/developer/vsx-schema/2011" xmlns:d="http://schemas.microsoft.com/developer/vsx-schema-design/2011">
   <Metadata>
-    <Identity Language="en-US" Id="okf-hub-walkthrough" Version="0.4.0" Publisher="lsetiawan"/>
+    <Identity Language="en-US" Id="okf-hub-walkthrough" Version="0.6.0" Publisher="lsetiawan"/>
     <DisplayName>okf-memory-rs Hub Walkthrough</DisplayName>
     <Description xml:space="preserve">Get Started walkthrough: GitHub Copilot Chat using the okf-memory-rs hub as shared MCP memory.</Description>
     <Categories>Other</Categories>

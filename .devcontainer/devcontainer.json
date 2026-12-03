@@ -9,6 +9,18 @@
       // so there is no model gateway or provider extension to configure.
       "extensions": ["GitHub.copilot", "GitHub.copilot-chat"],
       "settings": {
+        // Start new chats on the Local harness instead of the Copilot harness.
+        // These three are the experimental settings VS Code documents for
+        // keeping Local the default; an organization policy can override them.
+        "chat.editor.localAgent.enabled": true,
+        "chat.defaultToCopilotHarness": false,
+        "chat.editor.preferCopilotHarness": false,
+        // Start new Local chats on Autopilot: tool calls run without asking,
+        // and the agent keeps going until it judges the task done.
+        "chat.permissions.default": "autopilot",
+        // Start new chats on MAI Code 2 Flash. Attendees can still pick
+        // another model in the chat's model picker.
+        "chat.defaultModel": "mai-code-2-flash",
         "files.watcherExclude": {
           "**/.git/objects/**": true,
           "**/.git/subtree-cache/**": true,

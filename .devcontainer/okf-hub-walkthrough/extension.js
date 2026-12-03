@@ -24,11 +24,59 @@ async function openMcpConfig() {
   await vscode.window.showTextDocument(config);
 }
 
+// Read the nth (1-based) ```text block from a walkthrough step's markdown, so
+// the prompts live only in media/*.md and the links just point at them.
+async function readPrompt(extensionUri, file, index) {
+  const uri = vscode.Uri.joinPath(extensionUri, "media", file);
+  const markdown = new TextDecoder().decode(
+    await vscode.workspace.fs.readFile(uri),
+  );
+  const blocks = [...markdown.matchAll(/```text\n([\s\S]*?)\n```/g)];
+  const block = blocks[index - 1];
+  if (!block) {
+    throw new Error(`No prompt ${index} in ${file}.`);
+  }
+  return block[1];
+}
+
+function promptCommand(extensionUri, action) {
+  return async (file, index) => {
+    try {
+      await action(await readPrompt(extensionUri, file, index));
+    } catch (err) {
+      void vscode.window.showErrorMessage(
+        `Couldn't load the prompt: ${err.message}`,
+      );
+    }
+  };
+}
+
 async function activate(context) {
+  const { extensionUri } = context;
   context.subscriptions.push(
     vscode.commands.registerCommand(
       "okf-hub-walkthrough.openMcpConfig",
       openMcpConfig,
+    ),
+    vscode.commands.registerCommand(
+      "okf-hub-walkthrough.copyPrompt",
+      promptCommand(extensionUri, async (prompt) => {
+        await vscode.env.clipboard.writeText(prompt);
+        void vscode.window.showInformationMessage(
+          "Prompt copied. Paste it into Copilot Chat.",
+        );
+      }),
+    ),
+    // Opens Copilot Chat with the prompt typed in but not sent, so attendees
+    // can fill in placeholders such as <your-github-handle> first.
+    vscode.commands.registerCommand(
+      "okf-hub-walkthrough.sendPrompt",
+      promptCommand(extensionUri, (prompt) =>
+        vscode.commands.executeCommand("workbench.action.chat.open", {
+          query: prompt,
+          isPartialQuery: true,
+        }),
+      ),
     ),
   );
 
@@ -39,6 +87,22 @@ async function activate(context) {
     return;
   }
   await context.globalState.update(SHOWN_KEY, true);
+
+  // Start attendees on a clean window: close the editors, side bar, panel,
+  // and secondary side bar (where Copilot Chat opens) so only the walkthrough
+  // shows. Step 2 reopens Chat. A failed close shouldn't block the walkthrough.
+  for (const command of [
+    "workbench.action.closeAllGroups",
+    "workbench.action.closeSidebar",
+    "workbench.action.closePanel",
+    "workbench.action.closeAuxiliaryBar",
+  ]) {
+    try {
+      await vscode.commands.executeCommand(command);
+    } catch {
+      // Ignore: the command may not exist in this VS Code version.
+    }
+  }
 
   await vscode.commands.executeCommand(
     "workbench.action.openWalkthrough",
