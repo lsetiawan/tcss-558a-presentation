@@ -17,6 +17,7 @@
     <link rel="stylesheet" href="assets/css/deck.css" />
     <link rel="stylesheet" href="assets/css/topic.css" />
     <link rel="stylesheet" href="assets/css/lab.css" />
+    <link rel="stylesheet" href="assets/css/motive.css" />
   </head>
   <body>
     <div class="reveal">
@@ -38,6 +39,1318 @@
             <p>
               B · Don: how the talk runs — lecture by lecture, concept, options,
               what we use.
+            </p>
+          </aside>
+        </section>
+        <!-- ============================================================ 02 THE PROBLEM -->
+        <section class="paper motive" data-state="problem">
+          <div class="frame">
+            <div class="col">
+              <p class="eyebrow">Motivation · The problem</p>
+              <h2>A lost write</h2>
+              <p class="beat" data-label="Setup · Cordero">
+                Agents share a memory: Markdown concept files, served over
+                <b>MCP</b>.
+              </p>
+              <p
+                class="beat fragment"
+                data-fragment-index="3"
+                data-label="What breaks · Cordero"
+              >
+                Last writer wins. An <b>acknowledged</b> write silently
+                disappears.
+              </p>
+              <p class="hint">→ Run the race</p>
+            </div>
+            <div class="stage">
+              <div class="figure">
+                <div class="race">
+                  <div class="agent">
+                    <span class="who">Agent A <small>laptop</small></span>
+                    <span class="said">read v3<br />append one line</span>
+                    <span class="ack fragment" data-fragment-index="1"
+                      >✓ saved</span
+                    >
+                  </div>
+                  <div class="file">
+                    <div class="fhead">
+                      <span>people/ana.md</span><span>v3</span>
+                    </div>
+                    <ul>
+                      <li>role: engineer</li>
+                      <li>team: SSEC</li>
+                      <li class="add-a fragment" data-fragment-index="1">
+                        <span
+                          class="fragment strike lost"
+                          data-fragment-index="2"
+                          >+ owns E1<span class="by">A</span></span
+                        >
+                      </li>
+                      <li class="fragment" data-fragment-index="2">
+                        + demo lead<span class="by">B</span>
+                      </li>
+                    </ul>
+                  </div>
+                  <div class="agent">
+                    <span class="who">Agent B <small>hosted</small></span>
+                    <span class="said">read v3<br />rewrite whole file</span>
+                    <span class="ack fragment" data-fragment-index="2"
+                      >✓ saved</span
+                    >
+                  </div>
+                </div>
+                <p class="race-verdict fragment" data-fragment-index="3">
+                  A was told <b>saved</b>. Its line is gone: no conflict, no
+                  error.
+                </p>
+              </div>
+            </div>
+          </div>
+          <aside class="notes">
+            <p>
+              A · Cordero: AI agents increasingly share a memory: a bundle of
+              small Markdown concept files in the Open Knowledge Format, served
+              to them over the Model Context Protocol. Don and I use this every
+              day at SSEC. Watch two agents. Both read version 3 of one file.
+              (→) A appends a line and is told "saved". (→) B, still holding
+              version 3, writes the whole file back with its own line. (→) A's
+              line is gone. A was acknowledged, and nobody was told anything
+              went wrong.
+            </p>
+            <p>
+              B · Don: In lecture terms these are concurrent events: neither
+              write happened-before the other, because neither read the other.
+              The upstream tool rewrites whole files, so the last writer wins.
+            </p>
+          </aside>
+        </section>
+
+        <!-- ============================================================ 03 IT GETS WORSE -->
+        <section class="paper motive" data-state="problem-scale">
+          <div class="frame">
+            <div class="col">
+              <p class="eyebrow">Motivation · The failures are real</p>
+              <h2>Loss at scale</h2>
+              <p class="beat" data-label="Measured · Don">
+                N upstream servers, one bundle, ten seconds of appends.
+              </p>
+              <p class="beat fragment" data-label="Root cause · Don">
+                Nobody records what a writer <b>read</b>: concurrent looks
+                newer.
+              </p>
+              <p class="hint">→ What we reported upstream</p>
+            </div>
+            <div class="stage">
+              <div class="figure">
+                <p class="fig-note">Acknowledged appends missing afterwards</p>
+                <div class="bars">
+                  <div class="bar">
+                    <span class="n">4 agents</span
+                    ><span class="track"
+                      ><span class="bar-fill" style="--v: 27%"></span></span
+                    ><span class="pct">27%</span>
+                  </div>
+                  <div class="bar">
+                    <span class="n">16 agents</span
+                    ><span class="track"
+                      ><span class="bar-fill" style="--v: 65%"></span></span
+                    ><span class="pct">65%</span>
+                  </div>
+                  <div class="bar">
+                    <span class="n">64 agents</span
+                    ><span class="track"
+                      ><span class="bar-fill" style="--v: 79%"></span></span
+                    ><span class="pct">79%</span>
+                  </div>
+                </div>
+                <div class="chips fragment">
+                  <div class="chip">
+                    <span class="id">#51</span
+                    ><span>Deleted files come back</span
+                    ><span class="st">fixed v0.6.1</span>
+                  </div>
+                  <div class="chip">
+                    <span class="id">#52</span
+                    ><span>New concepts collide on index.md</span
+                    ><span class="st">fixed v0.6.2 · our patch</span>
+                  </div>
+                  <div class="chip open">
+                    <span class="id">#60</span
+                    ><span>Three writers: a committed edit vanishes</span
+                    ><span class="st">open in v0.7.0</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <aside class="notes">
+            <p>
+              A · Don: This is not a corner case. We ran N upstream okf mcp
+              servers on one bundle for ten seconds; each agent created its own
+              concept and appended to one of two shared ones. Every append was
+              acknowledged. Afterwards 27% were missing at 4 agents, 65% at 16,
+              79% at 64, with no conflict file to recover them from. Each bar is
+              the share of acknowledged appends missing from the final bundle.
+            </p>
+            <p>
+              B · Don: (→) We reported three bugs upstream. #51: the sync engine
+              kept its base only in memory, so deletes came back. #52: new
+              concepts in one folder collided on index.md; v0.6.2 fixes it with
+              a patch one of us wrote. #60: three replicas edit one file, each
+              conflict copy overwrites the last at one fixed path, and a
+              committed edit disappears; still open in v0.7.0. One gap behind
+              all three: the system doesn't record what a writer read, so it
+              can't tell concurrent from newer, or deleted from never existed.
+            </p>
+          </aside>
+        </section>
+
+        <!-- ============================================================ 04 WHY DISTRIBUTED -->
+        <section class="paper motive" data-state="why-ds">
+          <div class="frame">
+            <div class="col">
+              <p class="eyebrow">Motivation · Why it's distributed</p>
+              <h2>Many writers</h2>
+              <p class="beat" data-label="Lecture 1 · Cordero">
+                Autonomous machines, no shared clock, failing independently.
+              </p>
+              <p class="beat fragment" data-label="So · Cordero">
+                Every fallacy we assume becomes a <b>lost write</b>.
+              </p>
+              <p class="hint">→ What we can't assume</p>
+            </div>
+            <div class="stage">
+              <div class="figure">
+                <div class="writers">
+                  <div class="writer">
+                    <h3>Laptop agents</h3>
+                    <p>go offline for hours, write anyway</p>
+                  </div>
+                  <div class="writer">
+                    <h3>Cloud sandboxes</h3>
+                    <p>CI jobs and agents that vanish after the task</p>
+                  </div>
+                  <div class="writer">
+                    <h3>Hosted assistants</h3>
+                    <p>keep no local state at all</p>
+                  </div>
+                </div>
+                <div class="funnel" aria-hidden="true">
+                  <svg viewBox="0 0 760 56" preserveAspectRatio="none">
+                    <path
+                      d="M120 2 C 160 40, 330 30, 372 52 M380 2 L380 52 M640 2 C 600 40, 430 30, 388 52"
+                      fill="none"
+                      stroke="#1a1d1f"
+                      stroke-width="2.5"
+                      stroke-linecap="round"
+                    />
+                  </svg>
+                </div>
+                <div class="bundle-box">one shared bundle</div>
+                <ul class="not-assumed fragment">
+                  <li><s>The network is reliable</s> → laptops go offline</li>
+                  <li><s>There is one clock</s> → no "latest" edit</li>
+                  <li><s>Servers fail together</s> → partial failure</li>
+                  <li><s>Writers are people</s> → robots write fastest</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+          <aside class="notes">
+            <p>
+              A · Cordero: Lecture 1's definition: autonomous computing elements
+              that appear to users as one coherent system. Our writers are
+              exactly that: laptop agents that go offline for hours, agents in
+              cloud sandboxes and CI jobs that disappear, and hosted assistants
+              that keep no local state. They all write the same bundle.
+            </p>
+            <p>
+              B · Cordero: (→) And each fallacy turns into a lost write. There's
+              no global clock, so "latest edit wins" isn't even defined. Servers
+              fail independently: partial failure. And the writers are
+              increasingly machines; Dynamo saw the same: conflicting versions
+              grew because of "busy robots", rarely humans.
+            </p>
+          </aside>
+        </section>
+
+        <!-- ============================================================ 05 PROPOSAL -->
+        <section
+          class="paper motive"
+          data-lit="agents hub cluster leader replica sync"
+        >
+          <div class="frame">
+            <div class="col">
+              <p class="eyebrow">Proposed solution · okf-memory-rs</p>
+              <h2>Our proposal</h2>
+              <p class="beat fragment" data-label="1 · Intents · Cordero">
+                Every write names the <b>version it read</b>.
+              </p>
+              <p class="beat fragment" data-label="2 · Sequencer · Cordero">
+                A <b>Raft</b> group orders each bundle's writes in one log.
+              </p>
+              <p class="beat fragment" data-label="3 · Merge · Cordero">
+                Disjoint edits merge; real conflicts are <b>kept</b>, never
+                overwritten.
+              </p>
+              <p class="beat fragment" data-label="4 · Offline · Don">
+                An offline <b>replica</b> queues writes and reconciles later.
+              </p>
+            </div>
+            <div class="stage"></div>
+          </div>
+          <aside class="notes">
+            <p>
+              A · Cordero: okf-memory-rs is a Rust implementation of that
+              tooling with the same MCP tools. (→) First, writers don't send
+              files, they send intents that name the version they read: the
+              base_version. (→) Second, a sequencer orders each bundle's writes
+              in one log, and it's replicated with Raft, so a write is
+              acknowledged only once a majority has stored it. (→) Third, the
+              sequencer applies a stale intent against the newest state:
+              different fields, tags or lines merge; a true overlap is kept as a
+              conflict record. Deletes are kept as death certificates, so they
+              stay deleted. It combines DynamoDB's consensus-replicated leader
+              with Dynamo's read-context writes.
+            </p>
+            <p>
+              B · Don: (→) Fourth, the same core runs as an offline replica on a
+              laptop: it queues writes while disconnected and reconciles when it
+              comes back. And we test it all under injected crashes, partitions
+              and message faults, against Git and the upstream tools.
+            </p>
+          </aside>
+        </section>
+
+        <!-- ============================================================ 06 RESEARCH QUESTION -->
+        <section class="dark rq" data-state="rq">
+          <p class="eyebrow">Research question</p>
+          <p class="q">
+            Can a Raft-replicated sequencer make concurrent agent writes
+            <em>lossless</em>, even when its servers fail? At what cost?
+          </p>
+          <p class="rule-line">
+            The one rule: an acknowledged write is never lost. When unsure, say
+            <b>unknown</b>.
+          </p>
+          <div class="hyp">
+            <div class="h fragment">
+              <span class="k">H1</span><span class="v">Correctness</span
+              ><span class="s"
+                >No write lost, applied twice or resurrected, under faults</span
+              >
+            </div>
+            <div class="h fragment">
+              <span class="k">H2</span><span class="v">False conflicts</span
+              ><span class="s"
+                >A person needed for at most half as many conflicts</span
+              >
+            </div>
+            <div class="h fragment">
+              <span class="k">H3</span><span class="v">Cost</span
+              ><span class="s"
+                >At 16+ agents, more writes survive than the baselines</span
+              >
+            </div>
+            <div class="h fragment">
+              <span class="k">H4</span><span class="v">Availability</span
+              ><span class="s">Commits continue while a majority is up</span>
+            </div>
+          </div>
+          <aside class="notes">
+            <p>
+              A · Cordero: Our research question: when many agents write one
+              bundle concurrently, can a Raft-replicated sequencer with
+              context-bound writes eliminate lost and resurrected writes, even
+              when its servers fail, and at what cost in throughput, latency and
+              availability? One rule runs through every design choice: an
+              acknowledged write is never lost, and when the system can't know
+              an outcome, it says "unknown" rather than guess.
+            </p>
+            <p>
+              B · Don: (→ ×4) Four hypotheses. H1 correctness under crashes,
+              partitions and message faults. H2: most baseline conflicts are
+              false; replaying 199 real edit pairs, our merge rules settled 69%
+              of the ones the upstream hub conflicts on. H3: at 16 or more
+              agents, more of our writes survive than the baselines'. H4: the
+              bundle keeps committing while a majority of servers is up and
+              connected.
+            </p>
+          </aside>
+        </section>
+
+        <!-- ============================================================ 07 WHOLE SYSTEM -->
+        <section class="paper motive" data-lit="all">
+          <div class="frame">
+            <div class="col">
+              <p class="eyebrow">The whole system</p>
+              <h2>What runs where</h2>
+              <p class="beat" data-label="Deployments · Cordero">
+                One Rust core: stdio server, hub, Raft cluster, Durable Object.
+              </p>
+              <p class="beat fragment" data-label="Concretely · Cordero">
+                Five Raft members, f = 2. Each member is one <b>process</b>.
+              </p>
+              <p class="beat fragment" data-label="In the demo · Don">
+                Five pods on three AKS nodes; one leader orders writes.
+              </p>
+            </div>
+            <div class="stage"></div>
+          </div>
+          <aside class="notes">
+            <p>
+              A · Cordero: Here's everything, and every later slide lights the
+              part it's about. Top: agents, the MCP clients. Four deployments of
+              one core: okf-mcp, a single process over stdio, our
+              no-distribution baseline; okf-hub, a central server that sequences
+              writes per bundle over SQLite or Postgres; the offline replica;
+              and a Cloudflare Worker that gives each bundle its own Durable
+              Object as the sequencer. (→) The cluster: five Raft members by
+              default, so it tolerates two crash failures. Each member is one
+              okf-hub-cluster process. One static Raft group; its leader orders
+              writes for every bundle, each bundle with its own sequence.
+            </p>
+            <p>
+              B · Don: (→) In today's demo the cluster runs all five members as
+              Kubernetes pods on AKS, spread over three nodes, one per zone, so
+              losing any one node leaves a majority. The fault experiments run
+              members on VMs in separate zones. The fault harness, bottom right,
+              drives real processes.
+            </p>
+          </aside>
+        </section>
+        <!-- ============================================================ 00 PART I OPENER -->
+        <section class="opener dark" data-part="part1">
+          <p class="eyebrow">Part I · Lectures 1–2</p>
+          <h1 class="hero">
+            Foundations and communication<span class="signature-rule"></span>
+          </h1>
+          <p class="lead">
+            Architecture, transparency, failure models, scalability, and how
+            messages move
+          </p>
+          <aside class="notes">
+            <p>
+              Don and Cordero alternate. Part I walks lectures 1 and 2: styles,
+              transparency, the five failure models, timeouts and scalability,
+              then RPC, sync and persistence, delivery semantics, and
+              dissemination.
+            </p>
+          </aside>
+        </section>
+        <!-- ============================================================ 01 ARCHITECTURAL STYLES -->
+        <section
+          class="topic"
+          data-lit="mcp hub cluster worker"
+          data-lab="s001-coord"
+          data-lab-from="0"
+          data-lab-to="3"
+        >
+          <div class="frame">
+            <div class="col">
+              <p class="eyebrow">L1 §2.6 · Architectural styles</p>
+              <h2>Four deployments</h2>
+              <p class="beat concept fragment" data-label="Concept · Don">
+                A style: who coordinates, where state lives, how nodes talk.
+              </p>
+              <p class="beat options fragment" data-label="Options · Don">
+                Centralized · leader-based · peer-to-peer; replicate or
+                partition state
+              </p>
+              <span class="fragment lab-step"></span>
+              <span class="fragment lab-step"></span>
+              <span class="fragment lab-step"></span>
+              <p class="beat ours fragment" data-label="What we use · Cordero">
+                Hybrid: agents see client-server; behind it,
+                <b>Raft peers</b>.
+              </p>
+              <p class="hint">→ Crash the coordinator</p>
+            </div>
+            <div class="stage">
+              <div class="scene-layer">
+                <div class="card lab-host" data-scene="s001-coord"></div>
+              </div>
+            </div>
+          </div>
+          <aside class="notes">
+            <p>
+              A · Don: Architectural styles, lecture 1. Slide 12 sorts styles on
+              three axes. Coordination: centralized (one fixed server),
+              leader-based (one elected node), or peer-to-peer (all equal).
+              State: replicate full copies, or partition into shards.
+              Communication: synchronous or asynchronous. The scene runs the
+              centralized case: clients talk to one fixed router, the router
+              crashes, and nothing moves until someone repairs it. That single
+              point of failure is what the rest of our design works around.
+            </p>
+            <p>
+              B · Cordero: One codebase, four deployments of the same MCP tools.
+              okf-mcp is one process over stdio, the no-distribution baseline.
+              okf-hub is client-server: one sequencer per bundle over SQLite or
+              Postgres. okf-hub-cluster is five Raft members, leader-based, each
+              with an mTLS TCP link to every other member. The Cloudflare Worker
+              gives each bundle its own Durable Object. So it is hybrid: agents
+              see a server; the server tier is peers that elect a leader. Not
+              done: pure peer-to-peer, since agents never talk to each other.
+              Contrast: Dynamo is symmetric peer-to-peer. Why: compare-and-swap
+              appends let any number of stateless hubs share one store, simpler
+              than tying us to one provider's runtime (crates/okf-hub/src/hub.rs
+              module doc; cloudflare/src/index.ts cellOf, idFromName(bundle);
+              facts/cloudflare-worker-deployment-options).
+            </p>
+            <p>
+              Q: What are those five cluster nodes: processes? Yes, five
+              okf-hub-cluster processes, one per VM or pod, each a Raft member
+              that also serves /mcp. One Raft group, so one leader at a time
+              sequences every bundle's writes.
+            </p>
+          </aside>
+        </section>
+        <!-- ============================================================ 02 DISTRIBUTION TRANSPARENCY -->
+        <section
+          class="topic"
+          data-lit="agents client-net hub"
+          data-lab="s001-coherent"
+          data-lab-from="2"
+          data-lab-to="5"
+        >
+          <div class="frame">
+            <div class="col">
+              <p class="eyebrow">L1 §2.7 · Distribution transparency</p>
+              <h2>What we hide</h2>
+              <p class="beat concept fragment" data-label="Concept · Don">
+                Hide that processes and resources sit on many machines.
+              </p>
+              <p class="beat options fragment" data-label="Options · Don">
+                Access · location · replication · concurrency · failure (ISO
+                types)
+              </p>
+              <span class="fragment lab-step"></span>
+              <span class="fragment lab-step"></span>
+              <span class="fragment lab-step"></span>
+              <p class="beat ours fragment" data-label="What we use · Cordero">
+                Hide location, copies, crashes; <b>show</b> conflicts and
+                unknown outcomes.
+              </p>
+              <p class="hint">→ Lift the curtain</p>
+            </div>
+            <div class="stage">
+              <div class="scene-layer">
+                <div class="card lab-host" data-scene="s001-coherent"></div>
+              </div>
+            </div>
+          </div>
+          <aside class="notes">
+            <p>
+              A · Don: Distribution transparency, lecture 1: hiding that a
+              system's processes and resources are spread over many machines.
+              The ISO types: access, location, relocation, migration,
+              replication, concurrency, failure. The scene is email. Behind one
+              name sit many autonomous machines that cooperate only by messages.
+              Store-1 dies, the request is retried against the copy on store-2,
+              and the user never notices. The lecture's caveat: full
+              transparency is impossible, and sometimes unwise, because latency
+              and failures leak through.
+            </p>
+            <p>
+              B · Cordero: Access: the same MCP tools work online, offline on
+              the replica, and on the Worker. Location and replication: since
+              okf-memory-rs #210, a follower forwards a bearer /mcp call to the
+              leader. A signed (NIP-98) call still gets 421 not_leader with a
+              leader hint, because the signature binds it to the node it was
+              sent to; our client library rotates members and remembers the
+              leader. Failure: the offline replica answers reads from the server
+              log plus its pending ops. What we deliberately show: conflicts,
+              kept as records an agent settles with okf_resolve, and 504
+              outcome_unknown when we cannot tell whether a write committed.
+              Hiding either would mean guessing. Code:
+              crates/okf-hub/src/cluster/mcp.rs module doc, cluster/forward.rs;
+              decision decisions/cluster-mcp-on-members.
+            </p>
+            <p>
+              Q: Why not forward every request, so no client ever sees 421?
+              Correctness of signing: a signed request names its target node, so
+              forwarding would need re-signing. Bearer codes are not bound to a
+              node, so those we forward.
+            </p>
+          </aside>
+        </section>
+        <!-- ============================================================ 03 FAILURE MODELS -->
+        <section
+          class="topic"
+          data-lit="store harness peer-net"
+          data-lab="s001-failures"
+          data-lab-from="0"
+          data-lab-to="3"
+        >
+          <div class="frame">
+            <div class="col">
+              <p class="eyebrow">L1 §2.4, §2.8 · Failure models</p>
+              <h2>Five ways to fail</h2>
+              <p class="beat concept fragment" data-label="Concept · Cordero">
+                Failure model: how a component may break its specification.
+              </p>
+              <p class="beat options fragment" data-label="Options · Cordero">
+                Crash · omission · timing · response · Byzantine (arbitrary)
+              </p>
+              <span class="fragment lab-step"></span>
+              <span class="fragment lab-step"></span>
+              <span class="fragment lab-step"></span>
+              <p class="beat ours fragment" data-label="What we use · Don">
+                <b>Crash-fault</b> model; the harness injects drops, delays,
+                crashes, partitions.
+              </p>
+              <p class="hint">→ Crash the server</p>
+            </div>
+            <div class="stage">
+              <div class="scene-layer">
+                <div class="card lab-host" data-scene="s001-failures"></div>
+              </div>
+            </div>
+          </div>
+          <aside class="notes">
+            <p>
+              A · Cordero: Failure models, lecture 1: the ways a server can
+              break its spec. Crash: halts, but was correct until it stopped.
+              Omission: fails to send or receive a message. Timing: answers
+              outside the allowed time. Response: answers with a wrong value or
+              state change. Byzantine, or arbitrary: anything at all, including
+              wrong output that cannot be detected. The scene shows crash: the
+              client sees silence, identical to omission or a slow server. The
+              eight fallacies, such as "the network is reliable" and "latency is
+              zero", are the assumptions that hide these.
+            </p>
+            <p>
+              B · Don: We assume crash faults. Crash: SQLite fsyncs before we
+              ack, and five Raft members (2f+1, f = 2) keep going after two
+              crash. Omission: idempotent retries; Raft retransmits dropped
+              frames. Timing: a write not applied within 3 s answers 504
+              outcome_unknown, never a guess. Response: not masked; the history
+              checker detects wrong answers (lost or phantom writes) in tests.
+              Byzantine: out of scope. admit() rejects malformed peer frames,
+              but an authenticated member that lies is trusted; tolerating that
+              needs 3f+1, seven members for f = 2. Fallacies: frame and body
+              size caps, mTLS, TCP keepalive. Code:
+              crates/okf-harness/src/proxy.rs (drop, delay, duplicate),
+              faults.rs (crash, pause, partition, netem); decision
+              decisions/raft-rs-protobuf-2-risk.
+            </p>
+            <p>
+              Q: Any failure types besides a node being down? Four more:
+              omission, timing, response, Byzantine. We mask crash and omission,
+              report timing as unknown, catch response in tests, exclude
+              Byzantine.
+            </p>
+          </aside>
+        </section>
+        <!-- ============================================================ 04 TIMEOUT FAILURE DETECTION -->
+        <section
+          class="topic"
+          data-lit="cluster peer-net"
+          data-lab="s001-slowdead"
+          data-lab-from="0"
+          data-lab-to="3"
+        >
+          <div class="frame">
+            <div class="col">
+              <p class="eyebrow">L1 procedure B · Failure detection</p>
+              <h2>Slow or dead?</h2>
+              <p class="beat concept fragment" data-label="Concept · Don">
+                A timeout cannot tell a slow server from a dead one.
+              </p>
+              <p class="beat options fragment" data-label="Options · Don">
+                Short timeout: false suspicions · long timeout: slow detection
+              </p>
+              <span class="fragment lab-step"></span>
+              <span class="fragment lab-step"></span>
+              <span class="fragment lab-step"></span>
+              <p class="beat ours fragment" data-label="What we use · Cordero">
+                Heartbeats, ~500 ms <b>election timeout</b>, CheckQuorum; safe
+                either way.
+              </p>
+              <p class="hint">→ Send the ping</p>
+            </div>
+            <div class="stage">
+              <div class="scene-layer">
+                <div class="card lab-host" data-scene="s001-slowdead"></div>
+              </div>
+            </div>
+          </div>
+          <aside class="notes">
+            <p>
+              A · Don: Failure detection, lecture 1, procedure B,
+              slow_or_dead.py. In an asynchronous system there is no bound on
+              processing or message delay, so a process cannot conclude that a
+              peer crashed; it may just be slow. Here the server is slow and
+              replies at 3 s, but the monitor's timeout is 1 s, so it declares
+              the server dead. Wrong. A longer timeout fixes that case and makes
+              a truly dead server slower to detect. No single timeout is right
+              for both.
+            </p>
+            <p>
+              B · Cordero: We cannot fix that, so every timeout leads to an
+              action that is safe whether the peer is slow or dead. Raft: the
+              leader heartbeats every 2 ticks of 50 ms; a follower that hears
+              nothing for 10 ticks, about 500 ms, starts an election. PreVote
+              keeps a cut-off node from inflating terms, and CheckQuorum makes a
+              leader that cannot hear a majority step down. A write not applied
+              within 3000 ms answers 504 outcome_unknown, and the client retries
+              with the same idempotency key. Peer links: 5 s keepalive and a 10
+              s TCP_USER_TIMEOUT drop half-open connections. Not guaranteed: a
+              perfect detector; a slow leader can be replaced needlessly. Code:
+              crates/okf-store/src/raft.rs config,
+              crates/okf-hub/src/bin/okf-hub-cluster.rs flags,
+              crates/okf-raft-peer/src/transport.rs tune().
+            </p>
+            <p>
+              Q: Why not a shorter timeout, for faster failover? Faster, but
+              under load it starts false elections that stall writes. The Raft
+              paper needs heartbeat time well below the election timeout; 2
+              against 10 ticks keeps that margin.
+            </p>
+          </aside>
+        </section>
+        <!-- ============================================================ 05 SCALABILITY -->
+        <section
+          class="topic"
+          data-lit="hub worker"
+          data-lab="s001-scale"
+          data-lab-from="1"
+          data-lab-to="4"
+        >
+          <div class="frame">
+            <div class="col">
+              <p class="eyebrow">L1 §2.10 · Scalability</p>
+              <h2>Partition by bundle</h2>
+              <p class="beat concept fragment" data-label="Concept · Don">
+                Grow in size, distance, and administrations without breaking
+                down.
+              </p>
+              <p class="beat options fragment" data-label="Options · Don">
+                Hide latency · partition the work · replicate the data
+              </p>
+              <span class="fragment lab-step"></span>
+              <span class="fragment lab-step"></span>
+              <span class="fragment lab-step"></span>
+              <p class="beat ours fragment" data-label="What we use · Cordero">
+                <b>One sequencer</b> per bundle; a hot bundle tops out near 140
+                writes/s.
+              </p>
+              <p class="hint">→ Add users</p>
+            </div>
+            <div class="stage">
+              <div class="scene-layer">
+                <div class="card lab-host" data-scene="s001-scale"></div>
+              </div>
+            </div>
+          </div>
+          <aside class="notes">
+            <p>
+              A · Don: Scalability, lecture 1, in three dimensions. Size: one
+              central server runs out of CPU, disk and network. Geographic:
+              blocking round trips that are fine on a LAN hurt over a WAN.
+              Administrative: trust and policy do not cross organizational
+              boundaries; the book calls this the hardest. Its three techniques:
+              hide latency, partition the work, replicate the data. The scene
+              overloads one server, partitions keys across three, then
+              replicates near far-away users, which costs keeping copies
+              consistent.
+            </p>
+            <p>
+              B · Cordero: We partition by bundle. The hub keeps one cell per
+              bundle, a read lock for its view and a mutex for writes, so reads
+              run in parallel and different bundles write in parallel. On
+              Postgres, SELECT … FOR UPDATE on a bundle's head row lets any
+              number of stateless hubs share one database. On the Worker, each
+              bundle gets its own Durable Object. Not done: splitting one bundle
+              across writers. So one hot bundle caps near 140 writes/s on a
+              SQLite hub, because each append pays its own fsync of about 7 ms
+              (measured on an M4 Max). Alternative not taken: multi-leader
+              writes, faster for a hot bundle, but one sequencer is simpler and
+              gives one total order. Contrast: Dynamo partitions keys by
+              consistent hashing; we partition by bundle name. Code:
+              crates/okf-hub/src/hub.rs Cell;
+              architecture/concurrency-and-queues, docs/WORKER_SEQUENCER.md.
+            </p>
+            <p>
+              Q: Is 140 writes/s per server or per bundle? Per hot bundle on one
+              SQLite hub; other bundles add their own. Batching a bundle's
+              queued writes into one commit is planned, not started.
+            </p>
+          </aside>
+        </section>
+        <!-- ============================================================ 06 RPC, SYNC/ASYNC, TRANSIENT/PERSISTENT -->
+        <section
+          class="topic"
+          data-lit="client-net replica sync"
+          data-lab="s002-sync s002-persist"
+          data-lab-from="1 1"
+          data-lab-to="4 4"
+        >
+          <div class="frame">
+            <div class="col">
+              <p class="eyebrow">L2 §2.1–2.4 · Communication</p>
+              <h2>Who waits?</h2>
+              <p class="beat concept fragment" data-label="Concept · Cordero">
+                Synchronous: the sender blocks. Persistent: the system stores
+                the message.
+              </p>
+              <p class="beat options fragment" data-label="Options · Cordero">
+                RPC · sync or async · transient or persistent
+              </p>
+              <span class="fragment lab-step"></span>
+              <span class="fragment lab-step"></span>
+              <span class="fragment lab-step"></span>
+              <span class="fragment lab-step"></span>
+              <span class="fragment lab-step"></span>
+              <span class="fragment lab-step"></span>
+              <p class="beat ours fragment" data-label="What we use · Don">
+                Tool call: sync transient RPC. Offline write:
+                <b>persistent async</b> queue.
+              </p>
+              <p class="hint">→ Send the message</p>
+            </div>
+            <div class="stage">
+              <div class="scene-layer">
+                <div class="card lab-host" data-scene="s002-sync"></div>
+                <div class="card lab-host" data-scene="s002-persist"></div>
+              </div>
+            </div>
+          </div>
+          <aside class="notes">
+            <p>
+              A · Cordero: Communication, lecture 2. RPC makes a remote call
+              look local: a stub marshals the arguments and the caller blocks
+              until the reply. Synchronous: the sender waits, until the
+              middleware accepts, the receiver receives, or the receiver
+              replies. Asynchronous: it continues at once. Persistent: the
+              middleware stores the message until delivery, so the two sides
+              need not run at the same time. Transient: dropped if the receiver
+              is down. First scene: synchronous after processing, the RPC case.
+              Second: a queue delivers to a receiver that was offline.
+            </p>
+            <p>
+              B · Don: An agent's MCP tool call is JSON-RPC 2.0 over stdio or
+              POST /mcp: synchronous after processing, and transient. If the hub
+              is down the call fails; nothing stores it. An online ack means the
+              write is already on disk. An offline write on okf-replica is
+              asynchronous and persistent: it goes into an encrypted pending
+              table and is pushed in order when sync runs, maybe hours later.
+              Raft peer frames are one-way and transient: a full bounded queue
+              drops frames, and Raft retransmits. Not guaranteed: the replica
+              has no sync timer; sync runs only when asked. Alternative not
+              taken: a broker such as RabbitMQ, persistent too, but one more
+              server to run; a local SQLite table is simpler. Code:
+              crates/okf-sync/src/replica.rs pending table;
+              crates/okf-hub/src/mcp.rs.
+            </p>
+            <p>
+              Q: Is your MCP call transient or persistent? Transient and
+              synchronous, like RPC. The offline replica's queue is the
+              persistent part: the hub need not be up when the agent writes.
+            </p>
+          </aside>
+        </section>
+        <!-- ============================================================ 07 DELIVERY SEMANTICS -->
+        <section
+          class="topic"
+          data-lit="client-net hub store"
+          data-lab="s002-semantics"
+          data-lab-from="0"
+          data-lab-to="3"
+        >
+          <div class="frame">
+            <div class="col">
+              <p class="eyebrow">L2 §2.6–2.7 · Delivery semantics</p>
+              <h2>Once, in effect</h2>
+              <p class="beat concept fragment" data-label="Concept · Don">
+                A lost reply looks like a lost request: retry or not?
+              </p>
+              <p class="beat options fragment" data-label="Options · Don">
+                At-most-once · at-least-once · exactly-once (at-least-once +
+                idempotence)
+              </p>
+              <span class="fragment lab-step"></span>
+              <span class="fragment lab-step"></span>
+              <span class="fragment lab-step"></span>
+              <p class="beat ours fragment" data-label="What we use · Cordero">
+                At-least-once retries; <b>idempotency keys</b> make the effect
+                exactly-once.
+              </p>
+              <p class="hint">→ Lose the reply</p>
+            </div>
+            <div class="stage">
+              <div class="scene-layer">
+                <div class="card lab-host" data-scene="s002-semantics"></div>
+              </div>
+            </div>
+          </div>
+          <aside class="notes">
+            <p>
+              A · Don: Delivery semantics, lecture 2. The client cannot tell a
+              lost request from a lost reply; it only sees its timer expire.
+              At-most-once gives up: zero or one executions. At-least-once
+              resends until a reply: one or more. Exactly-once is not achievable
+              in general when servers crash. Idempotent means doing it twice has
+              the same effect as once, so at-least-once plus idempotence is
+              exactly-once in effect. The scene resends a transfer whose reply
+              was lost, and the money moves twice.
+            </p>
+            <p>
+              B · Cordero: Our transport is at-least-once, and every write
+              carries an idempotency key, the lecture's sequence-number fix. The
+              store checks the key before the head, so a retry whose first
+              attempt committed is answered from the log even if the head moved.
+              The hub checks it before and after taking the bundle lock and
+              replays the original result; reusing a key for a different request
+              is refused. The replica gives each queued write a random key and
+              retries with it after a lost ack. Raft answers an applied key
+              after a ReadIndex and never proposes it again. Not guaranteed:
+              exactly-once delivery, only exactly-once effect. Alternative not
+              taken: at-most-once, simpler, but the client could not tell
+              whether its write landed. Code: crates/okf-store/src/lib.rs Store
+              trait, crates/okf-hub/src/hub.rs; architecture/hub-write-contract.
+            </p>
+            <p>
+              Q: Why not exactly-once delivery? Not achievable when servers
+              crash: a lost request and a lost reply look the same. We make the
+              retry harmless instead.
+            </p>
+          </aside>
+        </section>
+        <!-- ============================================================ 08 DISSEMINATION -->
+        <section
+          class="topic"
+          data-lit="peer-net"
+          data-lab="s002-tree"
+          data-lab-from="0"
+          data-lab-to="3"
+        >
+          <div class="frame">
+            <div class="col">
+              <p class="eyebrow">L2 §2.8 · Dissemination</p>
+              <h2>No gossip here</h2>
+              <p class="beat concept fragment" data-label="Concept · Don">
+                Spread one update to many nodes without one-by-one broadcast.
+              </p>
+              <p class="beat options fragment" data-label="Options · Don">
+                Tree (children only) · flooding (all neighbours) · gossip
+                (random peer)
+              </p>
+              <span class="fragment lab-step"></span>
+              <span class="fragment lab-step"></span>
+              <span class="fragment lab-step"></span>
+              <p class="beat ours fragment" data-label="What we use · Cordero">
+                The Raft leader sends each follower its log
+                <b>directly</b>.
+              </p>
+              <p class="hint">→ Spread the news</p>
+            </div>
+            <div class="stage">
+              <div class="scene-layer">
+                <div class="card lab-host" data-scene="s002-tree"></div>
+              </div>
+            </div>
+          </div>
+          <aside class="notes">
+            <p>
+              A · Don: Dissemination, lecture 2. Tree: each node forwards only
+              to its children on a spanning tree; fewest messages, but one cut
+              link silences a subtree. Flooding: forward to every neighbour
+              except the sender; robust, at the cost of duplicates. Gossip: each
+              round, contact a random peer and share what you know; everyone
+              hears in about log N rounds, with no structure to maintain. The
+              scene runs the tree: three levels, every node reached.
+            </p>
+            <p>
+              B · Cordero: We use none of the three. The Raft leader sends each
+              follower its log entries directly over that follower's mTLS link,
+              and retransmits, or sends a snapshot, to one that falls behind.
+              With five members, one hop from the leader is already the shortest
+              path, so a tree or gossip only adds hops. Replicas pull from a
+              hub, never from each other. Membership is static, so there is no
+              gossip-based membership either. Contrast: Dynamo gossips
+              membership; our Dynamo-style version-vector design is a proposal
+              only (architecture/availability-and-merge-roadmap). Alternative
+              not taken: gossip scales to thousands of nodes but gives no single
+              order; Raft needs a leader-ordered log, so direct replication is
+              simpler and correct. Code: crates/okf-hub/src/cluster/driver.rs
+              per-peer queues.
+            </p>
+            <p>
+              Q: Doesn't the leader become a bottleneck? With five members it is
+              four sends per entry. Gossip pays off at hundreds of nodes; we run
+              five.
+            </p>
+          </aside>
+        </section>
+        <!-- ============================================================ PART II OPENER -->
+        <section class="opener dark" data-part="part2">
+          <p class="eyebrow">Part II · Lectures 3–4</p>
+          <h1 class="hero">
+            Time, clocks and coordination<span class="signature-rule"></span>
+          </h1>
+          <p class="lead">
+            Physical and logical clocks, conflicts, and mutual exclusion
+          </p>
+          <aside class="notes">
+            <p>
+              Don opens: Part II covers lectures 3 and 4. We order every write
+              by a per-bundle sequence number, never by wall time; we decide
+              "concurrent" with one read version, not Lamport or vector clocks;
+              and mutual exclusion is a central sequencer with optimistic
+              writes.
+            </p>
+          </aside>
+        </section>
+        <!-- ============================================================ 13 PHYSICAL CLOCKS -->
+        <section
+          class="topic"
+          data-lit="hub"
+          data-lab="s003-skew s003-ntp"
+          data-lab-from="0 2"
+          data-lab-to="3 4"
+        >
+          <div class="frame">
+            <div class="col">
+              <p class="eyebrow">L3 §2.1 · Physical clocks</p>
+              <h2>Clocks disagree</h2>
+              <p class="beat concept fragment" data-label="Concept · Don">
+                Each node's quartz clock drifts; the gap between them is skew.
+              </p>
+              <p class="beat options fragment" data-label="Options · Don">
+                NTP (round-trip offset) · RBS (receivers only) · TrueTime
+                (bounded interval)
+              </p>
+              <span class="fragment lab-step"></span>
+              <span class="fragment lab-step"></span>
+              <span class="fragment lab-step"></span>
+              <span class="fragment lab-step"></span>
+              <span class="fragment lab-step"></span>
+              <p class="beat ours fragment" data-label="What we use · Cordero">
+                Wall time is a <b>label</b>, never the order of writes.
+              </p>
+              <p class="hint">→ Step the skewed clocks</p>
+            </div>
+            <div class="stage">
+              <div class="scene-layer">
+                <div class="card lab-host" data-scene="s003-skew"></div>
+                <div class="card lab-host" data-scene="s003-ntp"></div>
+              </div>
+            </div>
+          </div>
+          <aside class="notes">
+            <p>
+              A · Don: Lecture 3, physical clocks. A computer clock is a quartz
+              timer counting ticks. Crystals run at slightly different rates,
+              and the difference between two clocks is clock skew: drift is
+              about a microsecond per second, some 31 seconds a year. In the
+              scene B runs six minutes behind, so A's 10:10 send is stamped as
+              received at 10:05. A log ordered by stamps shows a receive before
+              its send. NTP estimates the offset from the four stamps of one
+              round trip, exact only when delay is symmetric; worldwide it gets
+              1–50 ms. Synchronized clocks still disagree.
+            </p>
+            <p>
+              B · Cordero: We read the wall clock only for labels: the time on a
+              log entry, search recency, staleness warnings (one thin wrapper,
+              crates/okf-core/src/clock.rs). No write is ordered or accepted by
+              its timestamp. In the cluster, apply never reads a clock: the
+              leader stamps entry time and apply clamps it to be monotonic,
+              clock_ns = max(clock_ns, at) (crates/okf-store/src/raft_member.rs,
+              module doc and line 502). Tests skew member clocks on purpose
+              (clock_skew_ns) to show no log decision depends on them. What we
+              don't guarantee: that entry times match real time across members.
+              Not taken: last-writer-wins by timestamp. It is not correct under
+              skew; it silently drops the earlier-stamped write. Dynamo also
+              versions by vector clock, not wall time. Recorded:
+              architecture/availability-and-merge-roadmap ("avoid a blanket
+              last-write-wins rule").
+            </p>
+            <p>
+              Q: Why not run NTP and order by timestamp? NTP still leaves 1–50
+              ms of error, and two writes can land inside it. A sequence number
+              is exact and costs nothing extra: simpler and correct.
+            </p>
+          </aside>
+        </section>
+        <!-- ============================================================ 14 ORDER BEATS ABSOLUTE TIME -->
+        <section
+          class="topic"
+          data-lit="hub store leader"
+          data-lab="s003-make"
+          data-lab-from="0"
+          data-lab-to="3"
+        >
+          <div class="frame">
+            <div class="col">
+              <p class="eyebrow">L3 §2.2 · Ordering events</p>
+              <h2>Order, not time</h2>
+              <p class="beat concept fragment" data-label="Concept · Don">
+                Most systems only need which event came first, not when.
+              </p>
+              <p class="beat options fragment" data-label="Options · Don">
+                File timestamps (make) · Lamport counters · Totally ordered
+                multicast
+              </p>
+              <span class="fragment lab-step"></span>
+              <span class="fragment lab-step"></span>
+              <span class="fragment lab-step"></span>
+              <p class="beat ours fragment" data-label="What we use · Cordero">
+                Per-bundle <b>sequence numbers</b>; each write carries the
+                version it read.
+              </p>
+              <p class="hint">→ Step the make example</p>
+            </div>
+            <div class="stage">
+              <div class="scene-layer">
+                <div class="card lab-host" data-scene="s003-make"></div>
+              </div>
+            </div>
+          </div>
+          <aside class="notes">
+            <p>
+              A · Don: Lecture 3, ordering. Many applications only need to know
+              which of two events came first, and that can be agreed without any
+              global time. The book's example is make, which only asks whether
+              the source is newer than the object file. The compiler machine
+              stamps output.o 2144; you then edit output.c on a machine whose
+              clock is behind, it gets 2143, and make skips the rebuild. Make
+              needed order and used time to get it. Lamport counters and totally
+              ordered multicast give order with no wall clock.
+            </p>
+            <p>
+              B · Cordero: Our clock is the log. Each bundle has one sequencer:
+              a hub cell, a Durable Object, or the Raft leader. Every commit
+              appends at head + 1 or fails Stale, a compare-and-swap (Store
+              trait, "linearisable per bundle", crates/okf-store/src/lib.rs; CAS
+              at sqlite.rs:298 and raft.rs:519). A concept's version is the
+              sequence number of the last entry that touched it; a delete's
+              version is its death certificate. Every write sends base_version,
+              the version the writer read. Replicas keep a min_seq watermark and
+              refuse a hub whose head is behind it
+              (crates/okf-sync/src/replica.rs), so a replica's reads never go
+              backwards. What we don't give: any order across bundles. Recorded:
+              architecture/concurrency-and-queues, docs/WORKER_SEQUENCER.md.
+            </p>
+            <p>
+              Q: How many sequencers do you have? One per bundle in each
+              deployment. Different bundles commit in parallel; one bundle's
+              writes form a single total order.
+            </p>
+          </aside>
+        </section>
+        <!-- ============================================================ 15 HAPPENS-BEFORE, LAMPORT, VECTOR -->
+        <section
+          class="topic"
+          data-lit="replica sync"
+          data-lab="s003-hb s003-lamport"
+          data-lab-from="1 4"
+          data-lab-to="4 6"
+        >
+          <div class="frame">
+            <div class="col">
+              <p class="eyebrow">L3 §2.3–2.5 · Logical clocks</p>
+              <h2>No logical clocks</h2>
+              <p class="beat concept fragment" data-label="Concept · Cordero">
+                a → b: earlier on one node, or send before receive.
+              </p>
+              <p class="beat options fragment" data-label="Options · Cordero">
+                Lamport (one counter, one-way) · Vector (N counters, detects
+                concurrency)
+              </p>
+              <span class="fragment lab-step"></span>
+              <span class="fragment lab-step"></span>
+              <span class="fragment lab-step"></span>
+              <span class="fragment lab-step"></span>
+              <span class="fragment lab-step"></span>
+              <p class="beat ours fragment" data-label="What we use · Don">
+                Total order from one sequencer; stale
+                <b>base_version</b> means concurrent.
+              </p>
+              <p class="hint">→ Step happens-before, then Lamport</p>
+            </div>
+            <div class="stage">
+              <div class="scene-layer">
+                <div class="card lab-host" data-scene="s003-hb"></div>
+                <div class="card lab-host" data-scene="s003-lamport"></div>
+              </div>
+            </div>
+          </div>
+          <aside class="notes">
+            <p>
+              A · Cordero: Lecture 3, logical clocks. Happens-before: a → b if a
+              comes first on one process, or a sends a message that b receives,
+              transitively. If neither a → b nor b → a, the two are concurrent:
+              we cannot tell which came first, not that they ran in parallel. A
+              Lamport clock is one counter per node: add 1 before each event,
+              take max(C, t) + 1 on receive. It guarantees a → b implies C(a)
+              &lt; C(b), not the reverse, so it cannot detect concurrency.
+              Vector clocks keep N entries and can: incomparable vectors mean
+              concurrent.
+            </p>
+            <p>
+              B · Don: We use none of them. One sequencer per bundle already
+              gives a total order, so happens-before collapses to one number,
+              the base_version the writer read. If another commit touched the
+              concept after that base, the write is concurrent with it: one line
+              in update(), stale = base_version != current version
+              (crates/okf-core/src/ops.rs:815). Blind writes with no base are
+              refused on a shared hub, so every write carries its read context.
+              Offline, the replica tags each queued op Base::Server,
+              AfterPending or Unresolved (crates/okf-sync/src/replica.rs:77) to
+              keep the chain between local ops. Not taken: Dynamo's vector
+              clocks. Simpler: no vector entry per short-lived agent, growing
+              without bound. What we don't detect: concurrency between replicas
+              that commit independently; they don't. Recorded:
+              architecture/availability-and-merge-roadmap.
+            </p>
+            <p>
+              Q: Why not vector clocks, like Dynamo? Dynamo lets many nodes
+              accept writes; we have one sequencer per bundle, so one version
+              number is enough. Vectors pay off only if replicas commit on their
+              own, and that isn't built.
+            </p>
+          </aside>
+        </section>
+        <!-- ============================================================ 16 CONFLICTS KEPT AS RECORDS -->
+        <section
+          class="topic"
+          data-lit="hub replica"
+          data-lab="s005-concurrent"
+          data-lab-from="0"
+          data-lab-to="3"
+        >
+          <div class="frame">
+            <div class="col">
+              <p class="eyebrow">L3 §2.6 · Conflicts</p>
+              <h2>Keep the conflict</h2>
+              <p class="beat concept fragment" data-label="Concept · Cordero">
+                Concurrent is not conflicting: many concurrent writes need no
+                resolving.
+              </p>
+              <p class="beat options fragment" data-label="Options · Cordero">
+                Order irrelevant · Last writer wins · Merge · Keep both
+              </p>
+              <span class="fragment lab-step"></span>
+              <span class="fragment lab-step"></span>
+              <span class="fragment lab-step"></span>
+              <p class="beat ours fragment" data-label="What we use · Don">
+                Merge fields, sets and lines; true overlaps become
+                <b>conflict records</b>.
+              </p>
+              <p class="hint">→ Step two concurrent writes</p>
+            </div>
+            <div class="stage">
+              <div class="scene-layer">
+                <div class="card lab-host" data-scene="s005-concurrent"></div>
+              </div>
+            </div>
+          </div>
+          <aside class="notes">
+            <p>
+              A · Cordero: Lecture 3 ends on conflicts. Two writes are
+              concurrent when neither happens-before the other; a conflict is
+              when nodes disagree on their order. The lecture's point: many
+              concurrent writes need no resolving, as long as the result is
+              consistent, like one person sending money while another posts an
+              announcement. In the scene P1 writes a, and later P2 writes b with
+              no read in between. There is no path from one to the other, so
+              they are concurrent, and P3 and P4 may see them in different
+              orders.
+            </p>
+            <p>
+              B · Don: On a stale write the hub replays the intent against the
+              newest state rather than rejecting it, and an offline replica's
+              push gets the same treatment. Different concepts never conflict;
+              different fields of one concept both land. Tags and relations
+              merge as add-wins sets: concurrent adds survive, an add beats a
+              remove (merge_tags, merge_related in crates/okf-core/src/ops.rs).
+              Bodies get a three-way line merge (crates/okf-core/src/merge3.rs).
+              Only rewriting a line the other side also changed becomes a
+              conflict record, and current content stays put. okf_resolve
+              settles one open conflict: the agent sends its id, the full
+              resolved concept and the current version; a stale resolve is
+              refused (tools.rs resolve()). Not taken: last-writer-wins.
+              Simpler, but not correct: it drops an acknowledged write.
+              Recorded: ops.rs module doc, architecture/hub-write-contract.
+            </p>
+            <p>
+              Q: Isn't add-wins just a CRDT? For tags and relations, yes: it
+              behaves like an OR-Set. Bodies use a three-way merge instead,
+              because one sequencer already decides the order.
+            </p>
+          </aside>
+        </section>
+        <!-- ============================================================ 17 MUTUAL EXCLUSION -->
+        <section
+          class="topic"
+          data-lit="hub replica"
+          data-lab="s004-central s004-compare"
+          data-lab-from="1 1"
+          data-lab-to="4 3"
+        >
+          <div class="frame">
+            <div class="col">
+              <p class="eyebrow">L4 §2.1–2.5 · Mutual exclusion</p>
+              <h2>One writer at once</h2>
+              <p class="beat concept fragment" data-label="Concept · Cordero">
+                Only one process touches a shared resource at a time.
+              </p>
+              <p class="beat options fragment" data-label="Options · Cordero">
+                Centralized (3 messages) · Ricart–Agrawala (2(N−1)) · Token ring
+                (1 to ∞)
+              </p>
+              <span class="fragment lab-step"></span>
+              <span class="fragment lab-step"></span>
+              <span class="fragment lab-step"></span>
+              <span class="fragment lab-step"></span>
+              <span class="fragment lab-step"></span>
+              <p class="beat ours fragment" data-label="What we use · Don">
+                Central sequencer, no lock: <b>optimistic</b> writes checked at
+                commit.
+              </p>
+              <p class="hint">→ Step the coordinator, then the costs</p>
+            </div>
+            <div class="stage">
+              <div class="scene-layer">
+                <div class="card lab-host" data-scene="s004-central"></div>
+                <div class="card lab-host" data-scene="s004-compare"></div>
+              </div>
+            </div>
+          </div>
+          <aside class="notes">
+            <p>
+              A · Cordero: Lecture 4, mutual exclusion. With no shared memory, a
+              lock on one machine can't stop another; exclusion must be built
+              from messages. Centralized is permission-based: a coordinator
+              grants, queues, and grants the queue head on release, three
+              messages per entry, but it is a single point of failure.
+              Ricart–Agrawala asks everyone with a Lamport time, lowest wins:
+              2(N−1) messages and N points of failure. Token ring: only the
+              token holder enters; a lost token must be regenerated. The book's
+              irony: the distributed one is the most fragile, so centralized is
+              what gets used.
+            </p>
+            <p>
+              B · Don: We are centralized at every layer, but nobody holds a
+              lock across the network. An agent on an offline replica can be
+              gone for hours: a lock it held would block everyone, and a lock it
+              couldn't reach would block it. So writes are optimistic: send the
+              intent with base_version, and the sequencer checks it at commit.
+              In one hub process a per-bundle mutex serializes commits
+              (crates/okf-hub/src/hub.rs); between hub processes it is a
+              compare-and-swap on the store head, and the loser retries with
+              jittered backoff, up to 256 times. The Worker's Durable Object
+              runs each command to completion; in the cluster the Raft leader
+              serializes and a follower forwards. We offer agents no lock. Cost:
+              a hot bundle tops out near 140 writes/s. Recorded:
+              architecture/concurrency-and-queues.
+            </p>
+            <p>
+              Q: Isn't your sequencer a single point of failure, like the
+              coordinator? On one hub, yes. In the cluster, Raft elects a new
+              leader within an election timeout, which is the next slide.
             </p>
           </aside>
         </section>
@@ -108,6 +1421,1207 @@
             </p>
           </aside>
         </section>
+        <!-- ============================================================ PART III OPENER -->
+        <section class="opener dark" data-part="part3">
+          <p class="eyebrow">Part III · Lectures 5–6</p>
+          <h1 class="hero">
+            Replication, consistency, fault tolerance<span
+              class="signature-rule"
+            ></span>
+          </h1>
+          <p class="lead">
+            Replication, consistency models and protocols, consensus,
+            checkpointing, fault testing
+          </p>
+          <aside class="notes">
+            <p>
+              Both speak; Don sets up most concepts and Cordero gives the
+              cluster's choice, then Don takes the replica and the fault
+              harness. This Part covers lectures 5 and 6: what copying data
+              costs, which consistency we promise, how many failures five
+              members mask, and how we test it.
+            </p>
+          </aside>
+        </section>
+
+        <!-- ============================================================ 19 REPLICATION AND ITS PRICE -->
+        <section
+          class="topic"
+          data-lit="cluster replica"
+          data-lab="s005-replication"
+          data-lab-from="1"
+          data-lab-to="4"
+        >
+          <div class="frame">
+            <div class="col">
+              <p class="eyebrow">L5 §2.2 · Replication</p>
+              <h2>Five copies</h2>
+              <p class="beat concept fragment" data-label="Concept · Cordero">
+                Keep copies on several nodes so data survives and stays
+                reachable.
+              </p>
+              <p class="beat options fragment" data-label="Options · Cordero">
+                Tight: every copy applies first · Loose: ack early, read stale
+              </p>
+              <span class="fragment lab-step"></span>
+              <span class="fragment lab-step"></span>
+              <span class="fragment lab-step"></span>
+              <p class="beat ours fragment" data-label="What we use · Don">
+                Five Raft copies wait for a <b>majority</b>; offline replicas
+                sync later.
+              </p>
+              <p class="hint">→ Step the replicas</p>
+            </div>
+            <div class="stage">
+              <div class="scene-layer">
+                <div class="card lab-host" data-scene="s005-replication"></div>
+              </div>
+            </div>
+          </div>
+          <aside class="notes">
+            <p>
+              A · Cordero: Lecture 5, replication: keeping copies of the same
+              data on several nodes. Two reasons. Reliability: a crash does not
+              lose the data. Performance and availability: reads come from a
+              nearby copy and the load spreads. The price is consistency. A
+              write lands on one copy first; until it reaches the others, a read
+              elsewhere is stale. Tight consistency removes that by not
+              acknowledging until every copy has applied the write, which needs
+              global synchronization and is slow.
+            </p>
+            <p>
+              B · Don: We replicate two ways. The cluster is a replicated state
+              machine: five members, each with its own SQLite database, and a
+              write is acknowledged once a majority, 3 of 5, holds it, not every
+              copy. Waiting for all five would be slower, and one dead member
+              would block every write. Apply never reads a clock, so every
+              member reaches the same state from the same log. The cost is
+              visible: every cluster /mcp reply carries x-okf-cluster-rounds,
+              the consensus rounds the call cost. The second kind is my offline
+              replica: a local copy of the server log plus a queue of pending
+              writes. Not guaranteed: the offline copy is current only after a
+              sync. Code: crates/okf-store/src/raft_member.rs (module doc),
+              crates/okf-sync/src/replica.rs, crates/okf-hub/src/cluster/mcp.rs
+              ROUNDS_HEADER.
+            </p>
+            <p>
+              Q: Why five copies, not three? Five mask two crashes (f = 2);
+              three mask only one. The proposal planned three; the chart now
+              defaults to five.
+            </p>
+          </aside>
+        </section>
+
+        <!-- ============================================================ 20 CONSISTENCY MODELS -->
+        <section
+          class="topic"
+          data-lit="leader cluster replica"
+          data-lab="s005-schedules"
+          data-lab-from="1"
+          data-lab-to="4"
+        >
+          <div class="frame">
+            <div class="col">
+              <p class="eyebrow">L5 §2.3–2.7 · Consistency models</p>
+              <h2>What reads see</h2>
+              <p class="beat concept fragment" data-label="Concept · Don">
+                A contract: which values a read may return after writes.
+              </p>
+              <p class="beat options fragment" data-label="Options · Don">
+                Strict · Linearizable · Sequential · Causal · Eventual
+              </p>
+              <span class="fragment lab-step"></span>
+              <span class="fragment lab-step"></span>
+              <span class="fragment lab-step"></span>
+              <p class="beat ours fragment" data-label="What we use · Cordero">
+                Commits linearizable via <b>ReadIndex</b>, no leases; offline
+                replica eventual.
+              </p>
+              <p class="hint">→ Step the schedule</p>
+            </div>
+            <div class="stage">
+              <div class="scene-layer">
+                <div class="card lab-host" data-scene="s005-schedules"></div>
+              </div>
+            </div>
+          </div>
+          <aside class="notes">
+            <p>
+              A · Don: Lecture 5, consistency models: the contract between a
+              data store and its clients about what a read may return. Strict: a
+              read sees the latest write in absolute time. Linearizable: one
+              order of all operations that respects real time. Sequential: every
+              node sees one same order, keeping each program's order. Causal:
+              only causally related writes must appear in the same order.
+              Eventual: with no new writes, all copies converge. Example 1: both
+              readers see b, then a. Sequential and causal, yes. But a was
+              written first, so it is not linearizable.
+            </p>
+            <p>
+              B · Cordero: Cluster commits and reads are linearizable per
+              bundle, the same Store contract as the single hub, so a client
+              cannot tell which deployment it talks to. Reads use ReadIndex
+              (raft-rs ReadOnlySafe): a quorum confirms the leader's term before
+              the read is served, and a minority side never answers. Leader
+              leases would skip that round, so faster, but a lease is only
+              correct if clock drift is bounded, and we refuse to assume that.
+              Chubby's master serves reads under a lease; we pay one quorum
+              round per read. Don's offline replica is eventual, with
+              read-your-writes and monotonic reads through the min_seq
+              watermark. Not guaranteed: causal consistency offline. Code:
+              crates/okf-store/src/raft_member.rs module doc and read_index;
+              crates/okf-sync/src/replica.rs min_seq.
+            </p>
+            <p>
+              Q: Sequential versus linearizable? Both give one global order;
+              linearizable must also respect real time across clients. We give
+              linearizable, so sequential and causal come with it.
+            </p>
+          </aside>
+        </section>
+
+        <!-- ============================================================ 21 PRIMARY-BASED VS QUORUM -->
+        <section
+          class="topic"
+          data-lit="leader cluster worker"
+          data-lab="s006-primary s006-quorum"
+          data-lab-from="1 0"
+          data-lab-to="4 2"
+        >
+          <div class="frame">
+            <div class="col">
+              <p class="eyebrow">L6 Goal 1 · Consistency protocols</p>
+              <h2>Quorum math</h2>
+              <p class="beat concept fragment" data-label="Concept · Don">
+                A protocol that keeps replicas consistent under concurrent
+                writes.
+              </p>
+              <p class="beat options fragment" data-label="Options · Don">
+                Primary: one node orders writes · Quorum: R + W &gt; N
+              </p>
+              <span class="fragment lab-step"></span>
+              <span class="fragment lab-step"></span>
+              <span class="fragment lab-step"></span>
+              <span class="fragment lab-step"></span>
+              <span class="fragment lab-step"></span>
+              <p class="beat ours fragment" data-label="What we use · Cordero">
+                Raft leader; commit needs 3 of 5; any two
+                <b>majorities overlap</b>.
+              </p>
+              <p class="hint">→ Step primary, then quorum overlap</p>
+            </div>
+            <div class="stage">
+              <div class="scene-layer">
+                <div class="card lab-host" data-scene="s006-primary"></div>
+                <div class="card lab-host" data-scene="s006-quorum"></div>
+              </div>
+            </div>
+          </div>
+          <aside class="notes">
+            <p>
+              A · Don: Lecture 6, goal 1: consistency protocols. Primary-based:
+              every write for an item goes to one primary, which orders it and
+              updates the backups; in blocking mode the client waits six message
+              delays but knows every copy has it. The primary is a single point
+              of failure for writes. Quorum-based: no primary; a write needs N_W
+              replicas and a read N_R. N_R + N_W &gt; N makes every read overlap
+              the latest write; N_W &gt; N/2 stops two writes both succeeding.
+              Here N = 12, N_R = 3, N_W = 10: 13 &gt; 12.
+            </p>
+            <p>
+              B · Cordero: We combine them. Raft is primary-based: only the
+              leader accepts a write; on a follower, submit_logged returns
+              NotLeader. Commit is quorum-based: an entry commits once a
+              majority holds it. A majority of 5 is 3, and any two sets of 3 out
+              of 5 share a member, so a new leader holds every committed write:
+              N_R = N_W = 3, N = 5, 6 &gt; 5. Dynamo tunes N, R, W with sloppy
+              quorums for availability; a fixed majority is simpler and keeps
+              commits linearizable. Since #210 a follower forwards bearer /mcp
+              calls to the leader; signed calls and the cluster API still get
+              421 with a leader hint. Not guaranteed: writes while no majority
+              is reachable. Code: raft_member.rs submit_logged;
+              crates/okf-hub/src/cluster/forward.rs;
+              crates/okf-history/src/lib.rs majority().
+            </p>
+            <p>
+              Q: N = 4 with W = R = 2, is there overlap? No: 2 + 2 = 4, not more
+              than 4, so a read can miss a write. That is why we run an odd
+              count: 5 masks two faults, 4 still masks only one.
+            </p>
+          </aside>
+        </section>
+
+        <!-- ============================================================ 22 CONSENSUS AND FAULT MASKING -->
+        <section
+          class="topic"
+          data-lit="cluster peer-net"
+          data-lab="s006-majority s006-howmany"
+          data-lab-from="1 1"
+          data-lab-to="3 3"
+        >
+          <div class="frame">
+            <div class="col">
+              <p class="eyebrow">L6 Goal 2 · Consensus and fault masking</p>
+              <h2>How many can fail?</h2>
+              <p class="beat concept fragment" data-label="Concept · Don">
+                Mask f faulty nodes by agreeing among enough healthy ones.
+              </p>
+              <p class="beat options fragment" data-label="Options · Don">
+                Crash: 2f + 1 · Byzantine: 3f + 1
+              </p>
+              <span class="fragment lab-step"></span>
+              <span class="fragment lab-step"></span>
+              <span class="fragment lab-step"></span>
+              <span class="fragment lab-step"></span>
+              <p class="beat ours fragment" data-label="What we use · Cordero">
+                Five members mask <b>f = 2</b> crashes; Byzantine would need
+                seven.
+              </p>
+              <p class="hint">→ Commit with two followers down</p>
+            </div>
+            <div class="stage">
+              <div class="scene-layer">
+                <div class="card lab-host" data-scene="s006-majority"></div>
+                <div class="card lab-host" data-scene="s006-howmany"></div>
+              </div>
+            </div>
+          </div>
+          <aside class="notes">
+            <p>
+              A · Don: Lecture 6, goal 2: fault masking by redundancy. A group
+              agrees on each operation, so f faulty members are hidden from the
+              client. The size depends on how nodes fail. Crash or omission,
+              where a node stops or goes silent: 2f + 1, so f + 1 correct nodes
+              still form a majority. Byzantine, where a node may lie: 3f + 1, so
+              correct answers outnumber liars. First scene: two of four
+              followers are down and the leader still commits with three of
+              five. Second: f = 1 silent node, three nodes, a majority of two
+              decides.
+            </p>
+            <p>
+              B · Cordero: We assume crash faults only. Five members, so f = 2:
+              any two can crash or be cut off and the other three still commit.
+              The chart default is five and says to use an odd number; a sixth
+              member would not raise f. Byzantine tolerance would need 3f + 1 =
+              7 members and a BFT protocol such as PBFT; Raft trusts every
+              member's messages, so we do not attempt it. We do harden the edge:
+              admit() validates every peer frame before decoding it, and peers
+              authenticate with pinned mTLS certificates. That stops a malicious
+              outsider, not a lying insider. Decision record:
+              decisions/raft-rs-protobuf-2-risk. Code:
+              infra/k3s/chart/okf-hub-cluster/values.yaml (replicas: 5),
+              crates/okf-raft-peer/src/lib.rs admit().
+            </p>
+            <p>
+              Q: Why not 3f + 1? Simpler and faster: for f = 2 it needs seven
+              members and extra message rounds. Our members are our own
+              processes behind mTLS, so we state the crash-only assumption
+              instead.
+            </p>
+          </aside>
+        </section>
+
+        <!-- ============================================================ 23 CHECKPOINTING AND RECOVERY -->
+        <section
+          class="topic"
+          data-lit="store cluster"
+          data-lab="s006-ckpt-cost s006-recovery-line"
+          data-lab-from="1 2"
+          data-lab-to="3 5"
+        >
+          <div class="frame">
+            <div class="col">
+              <p class="eyebrow">L6 Goal 2 · Recovery</p>
+              <h2>Snapshot plus log</h2>
+              <p class="beat concept fragment" data-label="Concept · Don">
+                Save state periodically; after a crash, restart from the last
+                save.
+              </p>
+              <p class="beat options fragment" data-label="Options · Don">
+                Coordinated: one consistent cut · Independent: search for a
+                recovery line
+              </p>
+              <span class="fragment lab-step"></span>
+              <span class="fragment lab-step"></span>
+              <span class="fragment lab-step"></span>
+              <span class="fragment lab-step"></span>
+              <span class="fragment lab-step"></span>
+              <p class="beat ours fragment" data-label="What we use · Cordero">
+                Each member snapshots every 1024 entries; the
+                <b>Raft log</b> keeps them consistent.
+              </p>
+              <p class="hint">→ Crash P2, find the recovery line</p>
+            </div>
+            <div class="stage">
+              <div class="scene-layer">
+                <div class="card lab-host" data-scene="s006-ckpt-cost"></div>
+                <div
+                  class="card lab-host"
+                  data-scene="s006-recovery-line"
+                ></div>
+              </div>
+            </div>
+          </div>
+          <aside class="notes">
+            <p>
+              A · Don: Lecture 6, goal 2: recovery by checkpointing, the cheaper
+              alternative to full redundancy. Each process saves its state to
+              stable storage; after a crash it restarts from a checkpoint, not
+              from zero. Coordinated checkpointing takes all checkpoints
+              together as one consistent global state. Independent checkpointing
+              lets each process save when it likes, then searches backward for a
+              recovery line: a set of checkpoints where no message is recorded
+              as received but never sent. That search can cascade, the domino
+              effect.
+            </p>
+            <p>
+              B · Cordero: Each member checkpoints independently: every 1024
+              applied entries by default it serializes the state machine into
+              its SQLite database and compacts the log up to that index. SQLite
+              runs WAL with synchronous=FULL. On restart a member rebuilds from
+              snapshot plus remaining log; a lagging follower gets the leader's
+              snapshot in chunks checked against a SHA-256 manifest. No domino
+              effect: members never roll back to match each other, because the
+              replicated log, not message history, defines the state. Not
+              guaranteed: unlimited growth. A snapshot once hit SQLite's 1 GB
+              blob limit; now a write is refused (HTTP 507) before the next
+              checkpoint would not fit. Code: crates/okf-store/src/raft.rs
+              checkpoint(), check_room(); bug record
+              bugs/raft-checkpoint-exceeds-sqlite-blob-limit (#171).
+            </p>
+            <p>
+              Q: Is that the lecture's coordinated checkpoint? No. Each member
+              checkpoints on its own; Raft's log is the consistent record, so
+              there is no recovery-line search.
+            </p>
+          </aside>
+        </section>
+
+        <!-- ============================================================ 24 FAILURE DETECTION, PARTITIONS, FAULT TESTING -->
+        <section class="topic" data-lit="harness cluster peer-net">
+          <div class="frame">
+            <div class="col">
+              <p class="eyebrow">L6, L1 §2.5 · Fault testing</p>
+              <h2>Break it often</h2>
+              <p class="beat concept fragment" data-label="Concept · Cordero">
+                A partition forces a choice: stay consistent or stay available.
+              </p>
+              <p class="beat options fragment" data-label="Options · Cordero">
+                CAP: CP or AP · PACELC: else, latency or consistency
+              </p>
+              <p class="beat ours fragment" data-label="What we use · Don">
+                CP commits, AP offline replica; <b>history checker</b> checks no
+                lost acks.
+              </p>
+              <p class="hint">→ Hand off to the demo</p>
+            </div>
+            <div class="stage">
+              <div class="scene-layer"></div>
+            </div>
+          </div>
+          <aside class="notes">
+            <p>
+              A · Cordero: Lecture 6, with lecture 1's partition model. A crash
+              is easy; a partition is not, because a slow node and a dead one
+              look the same from outside. CAP: during a partition, keep
+              consistency or availability, not both. PACELC adds the normal
+              case: else, trade latency against consistency. Our detection is
+              timeouts, plus TCP keepalive and TCP_USER_TIMEOUT on peer links,
+              added after half-open connections left a Kubernetes cluster
+              leaderless for minutes (#207); recovery is now about 2 s.
+            </p>
+            <p>
+              B · Don: The cluster is CP: a minority side never answers 200 with
+              data or a commit. Else, it pays a quorum round for consistency, so
+              PC/EC. The offline replica is the AP-ish part: it keeps reading
+              and writing through a partition and reconciles on sync. Like
+              Jepsen, the harness runs real processes under a seeded schedule of
+              crashes, pauses, iptables partitions and netem delay; a proxy
+              drops, delays and duplicates client requests; the simulator also
+              reorders; process tests skew member clocks. The history checker
+              then checks each run: no lost acknowledged write, no forks,
+              exactly-once, real-time order, no minority ack. Not guaranteed: it
+              covers the runs we execute, not every schedule. Code:
+              crates/okf-harness/src/faults.rs, proxy.rs;
+              crates/okf-history/src/lib.rs check(), isolated().
+            </p>
+            <p>
+              Q: What is PACELC for you? PC/EC: under a partition we choose
+              consistency, and otherwise consistency over latency. Only the
+              offline replica leans toward availability.
+            </p>
+          </aside>
+        </section>
+        <!-- ============================================================ WRAP-UP OPENER -->
+        <section class="opener dark" data-part="wrap">
+          <p class="eyebrow">Wrap-up</p>
+          <h1 class="hero">
+            Try it, then the evidence<span class="signature-rule"></span>
+          </h1>
+          <p class="lead">
+            Live demo, results, what changed, and what we learned
+          </p>
+          <aside class="notes">
+            <p>Don takes the demo; Cordero the decisions and conclusion.</p>
+          </aside>
+        </section>
+
+        <!-- ============================================================ DEMO -->
+        <section class="paper demo" data-lit="agents client-net cluster">
+          <div class="frame">
+            <div class="col">
+              <p class="eyebrow">Live demo · Don</p>
+              <h2>Your turn</h2>
+              <p class="beat" data-label="1 · Open">
+                <span class="demo-url"
+                  >codespaces.new/lsetiawan/<wbr />tcss-558a-presentation</span
+                >
+              </p>
+              <p class="beat" data-label="2 · Sign in">
+                Presentation code:<br /><span class="demo-code"
+                  >given in the room</span
+                >
+              </p>
+              <p class="beat" data-label="3 · Write together">
+                Ask Copilot, then everyone edits the <b>same concept</b>.
+              </p>
+            </div>
+            <div class="stage"></div>
+          </div>
+          <aside class="notes">
+            <p>
+              A · Don: Open the Codespace link on your laptop; it needs a GitHub
+              account with Copilot (Free works). The walkthrough opens on its
+              own. At "Enter the presentation code", type the code on screen.
+              Your Copilot agent then talks MCP to our hub: a five-member Raft
+              cluster, five pods on three AKS nodes, one per zone. Read the
+              shared demo bundle, ask a question it answers from the hub, then
+              all of you write to the same concepts at once.
+            </p>
+            <p>
+              B · Cordero: What to watch: every acknowledged write shows up;
+              disjoint edits merge; real overlaps come back as conflict records
+              instead of disappearing. The lit path is exactly what you're
+              using: agents → MCP over HTTPS → any member; a follower forwards
+              to the leader.
+            </p>
+            <p>
+              Presenter: open the deck as index.html?code=… to show the code;
+              without it the slide says "given in the room". Never type the code
+              into the repo. If the network fails, show the backup video or skip
+              to results.
+            </p>
+          </aside>
+        </section>
+
+        <!-- ============================================================ RESULTS -->
+        <section class="paper motive" data-state="results">
+          <div class="frame">
+            <div class="col">
+              <p class="eyebrow">Results · E1, E2 (#173, #144)</p>
+              <h2>Measured so far</h2>
+              <p class="beat" data-label="Correctness · Don">
+                250 runs on one hub: <b>0</b> lost, duplicated or resurrected.
+              </p>
+              <p class="beat fragment" data-label="Cost · Don">
+                At 16 and 64 agents, more of our writes <b>survive</b>.
+              </p>
+              <p class="beat fragment" data-label="Honest caveat · Don">
+                At 100 ops, W2×16 reverses: upstream is faster.
+              </p>
+            </div>
+            <div class="stage">
+              <div class="figure">
+                <p class="fig-note">
+                  Surviving writes/s · median of 10 pairs · ours (C₁) vs
+                  upstream (B1)
+                </p>
+                <div class="rows" style="--cols: 110px 1fr 1fr 140px">
+                  <div class="r head">
+                    <span>Cell</span><span>Ours</span><span>Upstream</span
+                    ><span>Upstream lost</span>
+                  </div>
+                  <div class="r ok">
+                    <b>W1 × 16</b><span>1,507</span><span>1,182</span
+                    ><span>2 / run</span>
+                  </div>
+                  <div class="r ok">
+                    <b>W1 × 64</b><span>654</span><span>441</span
+                    ><span>20 / run</span>
+                  </div>
+                  <div class="r ok">
+                    <b>W2 × 64</b><span>974</span><span>293</span
+                    ><span>1,422 / run</span>
+                  </div>
+                  <div class="r out">
+                    <b>W2 × 16</b><span>1,675 → 1,021</span
+                    ><span>1,392 → 1,204</span><span>260 / run</span>
+                  </div>
+                </div>
+                <p class="fig-note">
+                  25 ops per agent; the red row at 100 ops · 5 seeds × 2 trials
+                </p>
+              </div>
+            </div>
+          </div>
+          <aside class="notes">
+            <p>
+              A · Don: E1 is correctness under faults. On a single hub (C₁) with
+              seeded SIGKILLs, two hub and three replica crashes, W1 seeds 1 to
+              8 lost nothing, applied nothing twice. The rollback control loses
+              153 writes, so the checker does catch loss. Across all of E2, 250
+              C₁ runs had zero lost, duplicated or resurrected writes.
+            </p>
+            <p>
+              B · Don: (→) E2 is cost. Each cell is workload × agents. W1: every
+              agent writes its own concept. W2: they share two. The number is
+              surviving writes per second: writes that are acknowledged AND in
+              the final bundle. Upstream acknowledges faster but loses writes,
+              so its surviving rate drops. (→) Honest caveat: W2 at 16 agents
+              with 100 ops per agent reverses; upstream beats us in 10 of 10
+              pairs. That cell is inconclusive for H3.
+            </p>
+            <p>
+              Q: Is "surviving writes" fair to upstream? It's the only rate that
+              counts a lost write as zero; raw ack rate rewards losing them.
+            </p>
+          </aside>
+        </section>
+
+        <!-- ============================================================ SCOREBOARD -->
+        <section class="paper motive">
+          <div class="frame">
+            <div class="col">
+              <p class="eyebrow">Results · Hypotheses</p>
+              <h2>Shown vs pending</h2>
+              <p class="beat" data-label="Shown · Don">
+                Crash faults on one hub; partitions need no vector clocks.
+              </p>
+              <p class="beat" data-label="Pending · Don">
+                Raft cluster under faults, failover timing, conflict rates.
+              </p>
+            </div>
+            <div class="stage">
+              <div class="figure">
+                <div class="rows" style="--cols: 56px 1.25fr 1.6fr">
+                  <div class="r head">
+                    <span></span><span>Hypothesis</span
+                    ><span>Evidence today</span>
+                  </div>
+                  <div class="r ok">
+                    <b>H1</b><span>No lost writes under faults</span
+                    ><span>Holds on C₁ crashes (E1); cluster not run</span>
+                  </div>
+                  <div class="r">
+                    <b>H2</b><span>Most conflicts are false</span
+                    ><span>Pending: no E4 rate vs B3 yet</span>
+                  </div>
+                  <div class="r ok">
+                    <b>H3</b><span>Cost at 16+ agents</span
+                    ><span>3 of 4 cells hold; W2×16 mixed</span>
+                  </div>
+                  <div class="r">
+                    <b>H4</b><span>Available with a majority</span
+                    ><span>Smoke: minority got 0 acks of 1,082</span>
+                  </div>
+                  <div class="r ok">
+                    <b>E3</b><span>Need vector clocks?</span
+                    ><span>No: 0 avoidable conflicts, 27 cells</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <aside class="notes">
+            <p>
+              A · Don: Where each hypothesis stands. H1: holds for crash faults
+              on the single hub; the Raft cluster and network faults aren't run
+              yet. H2 is untested: we have no conflict-rate comparison against
+              the upstream hub. H3: three of four cells hold. H4: only a smoke
+              test: with the leader isolated, the minority side acknowledged 0
+              of 1,082 writes, and a control that bypasses the quorum
+              acknowledges 36,081, so the metric works.
+            </p>
+            <p>
+              B · Don: E3, the partition sweep, is done: 27 cells plus 4
+              controls, five seeds, zero safety violations, and a median of zero
+              conflicts that vector clocks would have avoided. So we didn't
+              build them: the data picked the simpler design. Status is tracked
+              in okf-memory-rs issue #95.
+            </p>
+            <p>
+              Q: Why claim anything before the cluster runs? We don't: the
+              cluster rows say pending. What's measured is the single hub.
+            </p>
+          </aside>
+        </section>
+
+        <!-- ============================================================ DRIFT -->
+        <section class="paper motive">
+          <div class="frame">
+            <div class="col">
+              <p class="eyebrow">Proposal → code</p>
+              <h2>What changed</h2>
+              <p class="beat" data-label="Why · Cordero">
+                Building it taught us four things the proposal got wrong.
+              </p>
+            </div>
+            <div class="stage">
+              <div class="figure">
+                <div class="rows" style="--cols: 150px 1fr 1fr">
+                  <div class="r head">
+                    <span></span><span>Proposal</span><span>Code today</span>
+                  </div>
+                  <div class="r">
+                    <b>Group size</b><span class="no">3 servers, f = 1</span
+                    ><span>5 members, f = 2</span>
+                  </div>
+                  <div class="r">
+                    <b>Peer links</b><span class="no">Raft over HTTP</span
+                    ><span>protobuf frames over mTLS TCP</span>
+                  </div>
+                  <div class="r">
+                    <b>okf_resolve</b
+                    ><span class="no">settles all open conflicts</span
+                    ><span>closes only the one it names</span>
+                  </div>
+                  <div class="r">
+                    <b>Followers</b><span class="no">answer 421</span
+                    ><span>forward bearer /mcp to the leader</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <aside class="notes">
+            <p>
+              A · Cordero: Four places the code moved on. Group size: three
+              servers mask one failure; a rolling upgrade takes one down on
+              purpose, leaving no margin. Five members mask two. Peer transport:
+              one length-prefixed protobuf frame per Raft message over a
+              persistent mutual-TLS TCP link, cheaper than HTTP per message.
+            </p>
+            <p>
+              B · Don: okf_resolve: two agents resolving different conflicts on
+              one concept must not cancel each other, so each closes only the
+              conflict it names (recorded as an open owner decision). And #210:
+              hosted agents can't follow a 421 redirect, so a follower now
+              forwards bearer /mcp calls to the leader; signed calls and the
+              cluster API still get 421.
+            </p>
+          </aside>
+        </section>
+
+        <!-- ============================================================ DECISIONS -->
+        <section class="paper motive">
+          <div class="frame">
+            <div class="col">
+              <p class="eyebrow">Design decisions and trade-offs</p>
+              <h2>What we paid</h2>
+              <p class="beat" data-label="The one rule · Cordero">
+                Never lose an acknowledged write. Unsure? Say <b>unknown</b>.
+              </p>
+              <p class="beat" data-label="Every row · Cordero">
+                Chosen for correct first, then simpler, then faster.
+              </p>
+            </div>
+            <div class="stage">
+              <div class="figure">
+                <div class="rows">
+                  <div class="r head">
+                    <span>Decision</span><span>Not taken</span
+                    ><span>Cost accepted</span>
+                  </div>
+                  <div class="r">
+                    <b>One sequencer per bundle</b
+                    ><span class="no">multi-leader</span
+                    ><span>hot bundle ≈ 140 writes/s</span>
+                  </div>
+                  <div class="r">
+                    <b>Sequence + base_version</b
+                    ><span class="no">vector clocks</span
+                    ><span>offline replicas reconcile</span>
+                  </div>
+                  <div class="r">
+                    <b>Conflicts as records</b
+                    ><span class="no">last writer wins</span
+                    ><span>agents call okf_resolve</span>
+                  </div>
+                  <div class="r">
+                    <b>Idempotency keys</b><span class="no">at-most-once</span
+                    ><span>a key table to keep</span>
+                  </div>
+                  <div class="r">
+                    <b>504 outcome_unknown</b
+                    ><span class="no">guess the outcome</span
+                    ><span>client retries, same key</span>
+                  </div>
+                  <div class="r">
+                    <b>ReadIndex reads</b><span class="no">leader leases</span
+                    ><span>a quorum round per read</span>
+                  </div>
+                  <div class="r">
+                    <b>Crash faults, 5 members</b
+                    ><span class="no">Byzantine, 3f + 1</span
+                    ><span>trusts insiders</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <aside class="notes">
+            <p>
+              A · Cordero: One idea runs through every choice: an acknowledged
+              write is never lost, and when the system can't know an outcome it
+              says "unknown" rather than guess. Each row: what we chose, the
+              alternative we turned down, and the cost we accepted.
+            </p>
+            <p>
+              B · Cordero: The two costs to remember: one sequencer per bundle
+              caps a hot bundle near 140 writes/s (one fsync per write; group
+              commit across bundles), and ReadIndex costs a quorum round per
+              read instead of trusting a lease that depends on clocks. Each row
+              is a recorded decision in the knowledge bundle.
+            </p>
+            <p>
+              Q: Faster or simpler? Sequencer: simpler and correct, slower for a
+              hot bundle. ReadIndex: correct, slower than leases.
+            </p>
+          </aside>
+        </section>
+
+        <!-- ============================================================ COURSE MAP -->
+        <section class="paper motive" data-lit="all">
+          <div class="frame">
+            <div class="col">
+              <p class="eyebrow">Course map</p>
+              <h2>Every lecture</h2>
+              <ul class="lectures">
+                <li>
+                  <span>L1</span>Hybrid style; five failure modes; timeouts
+                </li>
+                <li>
+                  <span>L2</span>Sync RPC, persistent queue; exactly-once effect
+                </li>
+                <li>
+                  <span>L3</span>Sequence numbers, not clocks; conflicts kept
+                </li>
+                <li>
+                  <span>L4</span>Central sequencer, no locks; Raft election
+                </li>
+                <li>
+                  <span>L5</span>Majority replication; linearizable via
+                  ReadIndex
+                </li>
+                <li>
+                  <span>L6</span>2f + 1 consensus; snapshots; fault harness
+                </li>
+              </ul>
+            </div>
+            <div class="stage"></div>
+          </div>
+          <aside class="notes">
+            <p>
+              A · Cordero: Six lectures, one system. Each line is one slide from
+              the talk; together they light the whole diagram.
+            </p>
+            <p>
+              B · Don: If you want to go back to any of them, name the lecture
+              and we'll jump there.
+            </p>
+          </aside>
+        </section>
+
+        <!-- ============================================================ CONCLUSION + AI -->
+        <section class="paper motive">
+          <div class="frame">
+            <div class="col">
+              <p class="eyebrow">Conclusion</p>
+              <h2>What we learned</h2>
+              <p class="beat" data-label="Cordero">
+                Ordering every write at one place made loss <b>checkable</b>.
+              </p>
+              <p class="beat fragment" data-label="Don">
+                No design is free: we traded hot-bundle throughput for safety.
+              </p>
+              <p class="beat fragment" data-label="Next">
+                Run the cluster under faults; measure conflicts against
+                upstream.
+              </p>
+            </div>
+            <div class="stage">
+              <div class="figure">
+                <div class="ai-card">
+                  <h3>How we used AI</h3>
+                  <ul>
+                    <li>
+                      <b>Claude Code</b> (Claude Opus) drafted the proposal from
+                      our notes and helped redesign the project from a spec we
+                      approved section by section.
+                    </li>
+                    <li>
+                      The prototype was built with <b>Claude Code</b> and
+                      <b>OpenAI Codex</b>; we reviewed and tested every change.
+                    </li>
+                    <li>
+                      This deck: Claude Code built the slides; Codex reviewed
+                      the screenshots. We checked every claim against the code.
+                    </li>
+                    <li>We can explain every figure and every line.</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </div>
+          <aside class="notes">
+            <p>
+              A · Cordero: What we take away. Putting one sequencer in front of
+              every bundle didn't just stop lost writes; it made "lost" a thing
+              a checker can count. (→)
+            </p>
+            <p>
+              B · Don: No strategy is free. We gave up hot-bundle throughput and
+              a quorum round per read to get safety. (→) Next: the full E1 and
+              E5 runs on the Raft cluster with network faults, and the E4
+              conflict-rate comparison against the upstream hub. On AI: we used
+              Claude Code and Codex throughout, as the card says, and we
+              reviewed and tested everything they produced.
+            </p>
+          </aside>
+        </section>
+
+        <section class="stack">
+          <!-- ============================================================ QUESTIONS -->
+          <section class="title dark" data-state="questions">
+            <p class="eyebrow">Thank you</p>
+            <h1 class="hero">Questions?<span class="signature-rule"></span></h1>
+            <p class="lead">
+              okf-memory-rs · Cordero Core · Don Setiawan · backups: press ↓
+            </p>
+            <aside class="notes">
+              <p>
+                Backups (↓ from here): distributed vs parallel · sync/async ×
+                transient/persistent · the consistency ladder · five failure
+                modes · CAP and PACELC · 2PC vs Raft · vector clocks.
+              </p>
+            </aside>
+          </section>
+          <!-- ============================================================ BACKUP · DISTRIBUTED VS PARALLEL -->
+          <section
+            class="paper backup"
+            data-lab="s001-parallel"
+            data-lab-from="0"
+            data-lab-to="4"
+          >
+            <div class="frame">
+              <div class="col">
+                <p class="eyebrow">Backup · L1 · Definitions</p>
+                <h2>Not parallel</h2>
+                <p class="beat" data-label="Parallel">
+                  Shared memory and clock; one failure aborts the job; goal:
+                  speed.
+                </p>
+                <p class="beat" data-label="Distributed">
+                  Messages only, own clocks, partial failure; goal: scale,
+                  availability.
+                </p>
+                <span class="fragment lab-step"></span>
+                <span class="fragment lab-step"></span>
+                <span class="fragment lab-step"></span>
+                <span class="fragment lab-step"></span>
+                <p class="hint">→ Memory, clock, failure, goal</p>
+              </div>
+              <div class="stage">
+                <div class="scene-layer">
+                  <div class="card lab-host" data-scene="s001-parallel"></div>
+                </div>
+              </div>
+            </div>
+            <aside class="notes">
+              <p>
+                A parallel system is one machine's cores sharing memory and a
+                clock, built for speed; if one part fails the job aborts. A
+                distributed system is autonomous machines that share nothing but
+                messages, each with its own clock, where parts fail
+                independently and the rest keeps going. Ours is distributed:
+                five Raft member processes on separate nodes.
+              </p>
+            </aside>
+          </section>
+
+          <!-- ============================================================ BACKUP · 2x2 -->
+          <section class="paper backup">
+            <div class="frame">
+              <div class="col">
+                <p class="eyebrow">Backup · L2 · Communication</p>
+                <h2>Where we sit</h2>
+                <p class="beat" data-label="Transient">
+                  Delivered only while sender and receiver both run.
+                </p>
+                <p class="beat" data-label="Persistent">
+                  Middleware stores the message until it's delivered.
+                </p>
+                <p class="beat" data-label="Synchronous">
+                  The sender blocks until delivery, receipt or reply.
+                </p>
+              </div>
+              <div class="stage">
+                <div class="figure">
+                  <div class="two-by-two">
+                    <span></span><span class="ax top">Transient</span
+                    ><span class="ax top">Persistent</span>
+                    <span class="ax">Sync</span>
+                    <div class="cell">
+                      <b>MCP tool call</b>Agent waits for the hub's reply;
+                      nothing kept if either side dies.
+                    </div>
+                    <div class="cell">
+                      <b>Online write ack</b>The hub replies only after the
+                      write is durable on a majority.
+                    </div>
+                    <span class="ax">Async</span>
+                    <div class="cell">
+                      <b>Raft heartbeats</b>Fire-and-forget; a lost one is
+                      replaced by the next.
+                    </div>
+                    <div class="cell">
+                      <b>Offline replica queue</b>Writes wait on disk until the
+                      replica reconnects.
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <aside class="notes">
+              <p>
+                Persistent vs transient is about whether the system stores the
+                message; synchronous vs asynchronous is about whether the sender
+                waits. Our agent's tool call is synchronous and transient. The
+                offline replica's queue is persistent and asynchronous.
+              </p>
+            </aside>
+          </section>
+
+          <!-- ============================================================ BACKUP · LADDER -->
+          <section class="paper backup">
+            <div class="frame">
+              <div class="col">
+                <p class="eyebrow">Backup · L5 · Consistency models</p>
+                <h2>The ladder</h2>
+                <p class="beat" data-label="Read it as">
+                  Stronger rungs forbid more orders; weaker ones allow more.
+                </p>
+                <p class="beat" data-label="Our position">
+                  Commits are <b>linearizable</b>; the offline replica is
+                  eventual.
+                </p>
+              </div>
+              <div class="stage">
+                <div class="figure">
+                  <div class="ladder">
+                    <div class="rung">
+                      <b>Strict</b
+                      ><span
+                        >every read sees the latest write in real time; needs a
+                        global clock</span
+                      >
+                    </div>
+                    <div class="rung here">
+                      <b>Linearizable</b
+                      ><span
+                        >one order that respects real-time order ·
+                        <span class="tag">our commits (ReadIndex)</span></span
+                      >
+                    </div>
+                    <div class="rung">
+                      <b>Sequential</b
+                      ><span
+                        >one order all nodes agree on, each process's order
+                        kept</span
+                      >
+                    </div>
+                    <div class="rung">
+                      <b>Causal</b
+                      ><span
+                        >only causally related writes must be seen in
+                        order</span
+                      >
+                    </div>
+                    <div class="rung here">
+                      <b>Eventual</b
+                      ><span
+                        >with no new writes, replicas converge ·
+                        <span class="tag"
+                          >offline replica, plus RYW and monotonic reads</span
+                        ></span
+                      >
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <aside class="notes">
+              <p>
+                Sequential vs causal: sequential needs one total order everyone
+                agrees on; causal only orders writes that are causally related,
+                so concurrent writes may be seen in different orders. Our
+                cluster commits are linearizable per bundle; the offline replica
+                is eventually consistent with read-your-writes and monotonic
+                reads via its watermark.
+              </p>
+            </aside>
+          </section>
+
+          <!-- ============================================================ BACKUP · FAILURE MODES -->
+          <section class="paper backup">
+            <div class="frame">
+              <div class="col">
+                <p class="eyebrow">Backup · L1 · Failure models</p>
+                <h2>Five failures</h2>
+                <p class="beat" data-label="Model">
+                  We assume <b>crash faults</b>; Byzantine is out of scope.
+                </p>
+              </div>
+              <div class="stage">
+                <div class="figure">
+                  <div class="rows" style="--cols: 130px 1fr 1.3fr">
+                    <div class="r head">
+                      <span>Failure</span><span>What happens</span
+                      ><span>How we handle it</span>
+                    </div>
+                    <div class="r ok">
+                      <b>Crash</b><span>halts, was fine before</span
+                      ><span>Raft majority; durable log; restart</span>
+                    </div>
+                    <div class="r ok">
+                      <b>Omission</b><span>a message is lost</span
+                      ><span>retries + idempotency keys</span>
+                    </div>
+                    <div class="r ok">
+                      <b>Timing</b><span>reply too late</span
+                      ><span>timeouts; 504 outcome_unknown</span>
+                    </div>
+                    <div class="r ok">
+                      <b>Response</b><span>wrong value or state</span
+                      ><span>admit() filters peer input; checker</span>
+                    </div>
+                    <div class="r out">
+                      <b>Byzantine</b><span>arbitrary, even lying</span
+                      ><span>not tolerated: needs 3f + 1 = 7</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <aside class="notes">
+              <p>
+                Crash, omission, timing, response, Byzantine. We tolerate the
+                first four in the sense shown; Byzantine would need 3f + 1
+                members and signed messages everywhere. Peers are authenticated
+                with mTLS, so we trust insiders.
+              </p>
+            </aside>
+          </section>
+
+          <!-- ============================================================ BACKUP · CAP -->
+          <section class="paper backup" data-lit="cluster replica">
+            <div class="frame">
+              <div class="col">
+                <p class="eyebrow">Backup · L6 · CAP and PACELC</p>
+                <h2>CP and AP</h2>
+                <p class="beat" data-label="CAP">
+                  In a partition, choose consistency or availability.
+                </p>
+                <p class="beat" data-label="PACELC">
+                  Else, choose latency or consistency.
+                </p>
+                <p class="beat" data-label="Ours">
+                  Cluster <b>PC/EC</b>; offline replica keeps working, AP.
+                </p>
+              </div>
+              <div class="stage"></div>
+            </div>
+            <aside class="notes">
+              <p>
+                The cluster is CP: a minority side refuses writes rather than
+                diverge. With no partition it still pays latency for consistency
+                (a quorum round per commit and per ReadIndex read): PC/EC. The
+                offline replica is the AP part: it keeps accepting writes and
+                reconciles later through the sequencer.
+              </p>
+            </aside>
+          </section>
+
+          <!-- ============================================================ BACKUP · 2PC -->
+          <section class="paper backup" data-lit="cluster leader">
+            <div class="frame">
+              <div class="col">
+                <p class="eyebrow">Backup · L6 · Commit protocols</p>
+                <h2>2PC vs Raft</h2>
+                <p class="beat" data-label="Two-phase commit">
+                  All participants vote yes; a crashed coordinator blocks
+                  everyone.
+                </p>
+                <p class="beat" data-label="Raft">
+                  A majority commits; a new leader is elected and continues.
+                </p>
+                <p class="beat" data-label="Why Raft">
+                  One bundle, one log: no cross-bundle transactions needed.
+                </p>
+              </div>
+              <div class="stage"></div>
+            </div>
+            <aside class="notes">
+              <p>
+                2PC is atomic commit across different participants and needs
+                every one to vote yes; if the coordinator dies after prepare,
+                participants block. Raft is replication of one log; it needs
+                only a majority and elects a new leader. We never write across
+                bundles atomically, so there's nothing for 2PC to coordinate.
+              </p>
+            </aside>
+          </section>
+
+          <!-- ============================================================ BACKUP · VECTOR CLOCKS -->
+          <section
+            class="paper backup"
+            data-lab="s003-vector"
+            data-lab-from="0"
+            data-lab-to="4"
+          >
+            <div class="frame">
+              <div class="col">
+                <p class="eyebrow">Backup · L3 · Vector clocks</p>
+                <h2>Vector clocks</h2>
+                <p class="beat" data-label="Rule">
+                  Tick your own entry; on receive, take element-wise max.
+                </p>
+                <p class="beat" data-label="Compare">
+                  a → b iff a ≤ b everywhere; else concurrent.
+                </p>
+                <span class="fragment lab-step"></span>
+                <span class="fragment lab-step"></span>
+                <span class="fragment lab-step"></span>
+                <span class="fragment lab-step"></span>
+                <p class="hint">→ Step the example</p>
+              </div>
+              <div class="stage">
+                <div class="scene-layer">
+                  <div class="card lab-host" data-scene="s003-vector"></div>
+                </div>
+              </div>
+            </div>
+            <aside class="notes">
+              <p>
+                Vector clocks detect concurrency between replicas that accept
+                writes independently. We don't need them: one sequencer per
+                bundle orders every commit, and base_version tells a stale write
+                from a new one. E3's partition sweep found no conflicts that
+                vector clocks would have avoided.
+              </p>
+            </aside>
+          </section>
+        </section>
       </div>
     </div>
 
@@ -122,6 +2636,7 @@
     <script src="assets/js/lab-scenes/s006.js"></script>
     <script src="assets/js/arch.js"></script>
     <script src="assets/js/lab-bridge.js"></script>
+    <script src="assets/js/demo.js"></script>
     <script src="assets/js/deck.js"></script>
   </body>
 </html>

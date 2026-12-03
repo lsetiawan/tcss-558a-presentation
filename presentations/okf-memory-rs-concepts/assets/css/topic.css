@@ -32,7 +32,7 @@
 }
 
 /* ---------- paper surface ---------- */
-.reveal section.topic {
+.reveal .slides section:is(.topic, .paper) {
   background-color: var(--paper);
   background-image: linear-gradient(var(--paper-grid) 1px, transparent 1px),
     linear-gradient(90deg, var(--paper-grid) 1px, transparent 1px);
@@ -43,7 +43,7 @@
 }
 /* Reveal sets display:block inline on the current <section>, so the grid
    lives on an inner .frame. */
-.reveal section.topic > .frame {
+.reveal section:is(.topic, .paper) > .frame {
   display: grid;
   grid-template-columns: var(--col-w) var(--stage-w);
   column-gap: calc(3 * var(--u));
@@ -53,13 +53,13 @@
 }
 
 /* ---------- text column ---------- */
-.reveal section.topic .frame > .col {
+.reveal section:is(.topic, .paper) .frame > .col {
   display: flex;
   flex-direction: column;
   gap: calc(2 * var(--u));
   min-width: 0;
 }
-.reveal section.topic .eyebrow {
+.reveal section:is(.topic, .paper) .eyebrow {
   font-family: var(--font-compressed);
   font-size: var(--t-label);
   font-weight: 700;
@@ -68,7 +68,7 @@
   color: var(--brand);
   margin: 0;
 }
-.reveal section.topic h2 {
+.reveal section:is(.topic, .paper) h2 {
   font-family: var(--font-compressed);
   font-size: var(--t-title);
   font-weight: 700;
@@ -77,7 +77,7 @@
   color: var(--ink);
   margin: 0;
 }
-.reveal section.topic h2::after {
+.reveal section:is(.topic, .paper) h2::after {
   /* hand-drawn signature underline */
   content: "";
   display: block;
@@ -88,7 +88,7 @@
   border-radius: 3px 1px 4px 2px;
   transform: rotate(-1deg);
 }
-.reveal section.topic .beat {
+.reveal section:is(.topic, .paper) .beat {
   font-family: var(--font-body);
   font-size: var(--t-beat);
   line-height: 1.3;
@@ -96,10 +96,10 @@
   padding-left: calc(2 * var(--u));
   border-left: 4px solid transparent;
 }
-.reveal section.topic .beat b {
+.reveal section:is(.topic, .paper) .beat b {
   font-weight: 600;
 }
-.reveal section.topic .beat::before {
+.reveal section:is(.topic, .paper) .beat::before {
   display: block;
   font-family: var(--font-compressed);
   font-size: var(--t-label);
@@ -110,20 +110,20 @@
   margin-bottom: 2px;
   content: attr(data-label);
 }
-.reveal section.topic .beat.ours {
+.reveal section:is(.topic, .paper) .beat.ours {
   border-left-color: var(--signature);
 }
 /* Beat reveal: rise + fade (Reveal's .fragment handles visibility). */
-.reveal section.topic .beat.fragment {
+.reveal section:is(.topic, .paper) .beat.fragment {
   transform: translateY(8px);
   transition:
     opacity var(--t-quick) var(--ease),
     transform var(--t-quick) var(--ease);
 }
-.reveal section.topic .beat.fragment.visible {
+.reveal section:is(.topic, .paper) .beat.fragment.visible {
   transform: none;
 }
-.reveal section.topic .hint {
+.reveal section:is(.topic, .paper) .hint {
   margin-top: auto;
   font-family: var(--font-compressed);
   font-size: var(--t-label);
@@ -138,13 +138,13 @@
 }
 
 /* ---------- stage ---------- */
-.reveal section.topic .frame > .stage {
+.reveal section:is(.topic, .paper) .frame > .stage {
   position: relative;
   width: var(--stage-w);
   height: var(--stage-h);
   align-self: center;
 }
-.reveal section.topic .stage > .scene-layer {
+.reveal section:is(.topic, .paper) .stage > .scene-layer {
   position: absolute;
   inset: 0;
   transition: opacity var(--t-swap) var(--ease);
@@ -159,7 +159,7 @@
     --t-quick: 0ms;
     --t-swap: 0ms;
   }
-  .reveal section.topic .beat.fragment {
+  .reveal section:is(.topic, .paper) .beat.fragment {
     transform: none;
   }
 }
@@ -202,24 +202,24 @@
 
 /* Lab-step fragments only count scene steps (lab-bridge.js); they take no
    space in the text column. Reveal still toggles .visible on them. */
-.reveal section.topic .fragment.lab-step {
+.reveal section:is(.topic, .paper) .fragment.lab-step {
   display: none;
 }
 
 /* Several lab scenes on one slide stack in the scene layer; lab-bridge.js
    marks the one being stepped .is-active. */
-.reveal section.topic .scene-layer > .lab-host {
+.reveal section:is(.topic, .paper) .scene-layer > .lab-host {
   position: absolute;
   inset: 0;
   transition: opacity var(--t-swap) var(--ease);
 }
-.reveal section.topic .scene-layer > .lab-host:not(.is-active) {
+.reveal section:is(.topic, .paper) .scene-layer > .lab-host:not(.is-active) {
   opacity: 0;
 }
 
 /* ?export=scene (scripts/visual-review.sh): the lab scene's finished state,
    before the "what we use" beat. */
-.export-scene .reveal section.topic .beat.ours {
+.export-scene .reveal section:is(.topic, .paper) .beat.ours {
   visibility: hidden;
 }
 
