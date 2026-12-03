@@ -47,8 +47,20 @@ function byClass(body, ...classes) {
   return null;
 }
 
+// The demo slide's presentation code guards a live hub and must never be
+// committed; only a placeholder (CODE, XXXX, …) may follow "code=".
+const PLACEHOLDER = /^(code|xxxx+|<[^>]*>|\$\{[^}]*\}|…|\.\.\.)?$/i;
+
 export function checkDeck(html, opts = {}) {
   const errors = [];
+  for (const m of html.matchAll(/[?&]code=([^\s"'&<]*)/g)) {
+    if (!PLACEHOLDER.test(m[1]))
+      errors.push(
+        `deck contains a presentation code value ("code=${m[1].slice(0, 2)}…")`,
+      );
+  }
+  if (/OKF_HUB_TOKEN\s*[=:]\s*["']?[^\s"'<]{4,}/.test(html))
+    errors.push("deck contains an OKF_HUB_TOKEN token value");
   for (const s of topicSections(html)) {
     const title = (/<h2[^>]*>([\s\S]*?)<\/h2>/.exec(s.body) || [])[1];
     const where = `topic slide ${s.index}${

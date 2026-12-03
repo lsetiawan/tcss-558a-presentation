@@ -1,0 +1,530 @@
+/* Motivation slides (problem → proposal → whole system). They are .paper
+ * slides: the topic layout (topic.css) without the topic contract, so the
+ * stage holds a custom figure built from Reveal fragments. Prints in its
+ * finished state like every other build. See DESIGN.md. */
+
+.reveal section.paper .stage > .figure {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: calc(3 * var(--u));
+  font-family: var(--font-body);
+  color: var(--ink);
+}
+.reveal section.paper .figure .fig-note {
+  font-family: var(--font-compressed);
+  font-size: var(--t-label);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-neutral-600);
+  margin: 0;
+}
+
+/* ---------- the race: two agents, one file ---------- */
+.race {
+  display: grid;
+  grid-template-columns: 180px 1fr 180px;
+  gap: calc(3 * var(--u));
+  align-items: center;
+}
+.race .agent {
+  display: flex;
+  flex-direction: column;
+  gap: var(--u);
+  padding: calc(2 * var(--u));
+  border: 2px solid var(--ink);
+  border-radius: 14px 10px 16px 9px;
+  background: #fff;
+}
+.race .who {
+  font-family: var(--font-compressed);
+  font-size: 22px;
+  font-weight: 700;
+}
+.race .who small {
+  display: block;
+  font-size: var(--t-label);
+  color: var(--color-neutral-600);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+.race .said {
+  font-family: var(--font-mono);
+  font-size: 17px;
+  line-height: 1.35;
+}
+.race .ack {
+  font-family: var(--font-compressed);
+  font-size: 20px;
+  font-weight: 700;
+  color: #0b7560;
+}
+.race .file {
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  background: #fff;
+  box-shadow: 6px 6px 0 var(--color-gold-100);
+}
+.race .fhead {
+  display: flex;
+  justify-content: space-between;
+  padding: var(--u) calc(2 * var(--u));
+  border-bottom: 2px solid var(--ink);
+  font-family: var(--font-mono);
+  font-size: 18px;
+  font-weight: 600;
+  background: var(--color-purple-50);
+}
+.race ul {
+  list-style: none;
+  margin: 0;
+  padding: calc(1.5 * var(--u)) calc(2 * var(--u));
+  font-family: var(--font-mono);
+  font-size: 19px;
+  line-height: 1.6;
+}
+.race li {
+  margin: 0;
+}
+.race li .by {
+  font-family: var(--font-compressed);
+  font-size: 15px;
+  font-weight: 700;
+  margin-left: var(--u);
+  padding: 0 6px;
+  border-radius: 4px;
+  color: #fff;
+  background: var(--brand);
+}
+.race li.add-a .by {
+  background: #9c5a00;
+}
+.race .lost.visible {
+  color: #c43530;
+  text-decoration-thickness: 3px;
+}
+.race .lost.visible .by {
+  background: #c43530;
+}
+.race-verdict {
+  margin: 0;
+  padding: calc(1.5 * var(--u)) calc(2 * var(--u));
+  border-left: 4px solid #c43530;
+  background: #fff;
+  font-size: 22px;
+  line-height: 1.35;
+}
+.race-verdict b {
+  color: #c43530;
+}
+
+/* ---------- loss bars ---------- */
+.bars {
+  display: flex;
+  flex-direction: column;
+  gap: calc(2 * var(--u));
+}
+.bars .bar {
+  display: grid;
+  grid-template-columns: 130px 1fr 88px;
+  align-items: center;
+  gap: calc(2 * var(--u));
+}
+.bars .n {
+  font-family: var(--font-compressed);
+  font-size: 24px;
+  font-weight: 700;
+  text-align: right;
+}
+.bars .track {
+  height: 44px;
+  background: var(--color-gold-100);
+  border-radius: 3px;
+  overflow: hidden;
+}
+.bars .bar-fill {
+  display: block;
+  height: 100%;
+  width: var(--v);
+  background: #c43530;
+  border-radius: 2px 6px 3px 2px;
+}
+.bars .pct {
+  font-family: var(--font-compressed);
+  font-size: 34px;
+  font-weight: 800;
+  color: #c43530;
+}
+.chips {
+  display: flex;
+  flex-direction: column;
+  gap: var(--u);
+}
+.chip {
+  display: grid;
+  grid-template-columns: 64px 1fr auto;
+  gap: calc(1.5 * var(--u));
+  align-items: baseline;
+  padding: var(--u) calc(2 * var(--u));
+  background: #fff;
+  border: 1.5px solid var(--color-gold-500);
+  border-radius: 8px;
+  font-size: 20px;
+}
+.chip .id {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  color: var(--brand);
+}
+.chip .st {
+  font-family: var(--font-compressed);
+  font-size: var(--t-label);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-neutral-600);
+}
+.chip.open .st {
+  color: #c43530;
+}
+
+/* ---------- writers converge on one bundle ---------- */
+.writers {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: calc(2 * var(--u));
+}
+.writer {
+  padding: calc(2 * var(--u));
+  border: 2px solid var(--ink);
+  border-radius: 12px 16px 10px 14px;
+  background: #fff;
+}
+.writer h3 {
+  margin: 0 0 4px;
+  font-family: var(--font-compressed);
+  font-size: 26px;
+  font-weight: 700;
+  color: var(--ink);
+  text-transform: none;
+}
+.writer p {
+  margin: 0;
+  font-size: 19px;
+  line-height: 1.3;
+  color: var(--color-neutral-700);
+}
+.funnel {
+  display: flex;
+  justify-content: center;
+}
+.funnel svg {
+  width: 100%;
+  height: 56px;
+}
+.bundle-box {
+  align-self: center;
+  padding: calc(1.5 * var(--u)) calc(4 * var(--u));
+  border: 3px solid var(--brand);
+  border-radius: 8px;
+  background: var(--color-purple-50);
+  font-family: var(--font-compressed);
+  font-size: 26px;
+  font-weight: 700;
+  text-align: center;
+}
+.not-assumed {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--u) calc(2 * var(--u));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.not-assumed li {
+  margin: 0;
+  padding: var(--u) calc(1.5 * var(--u));
+  border-left: 4px solid #c43530;
+  background: #fff;
+  font-size: 20px;
+  line-height: 1.3;
+}
+.not-assumed li s {
+  color: var(--color-neutral-600);
+}
+
+/* ---------- research question (night) ---------- */
+.reveal section.rq {
+  text-align: left;
+  padding: calc(7 * var(--u)) calc(8 * var(--u));
+  box-sizing: border-box;
+  height: 100%;
+}
+.reveal section.rq .q {
+  font-family: var(--font-compressed);
+  font-size: 44px;
+  font-weight: 700;
+  line-height: 1.1;
+  margin: calc(2 * var(--u)) 0 calc(3 * var(--u));
+  max-width: 1040px;
+  color: #fff;
+}
+.reveal section.rq .q em {
+  font-style: normal;
+  color: var(--color-teal-500);
+}
+.reveal section.rq .rule-line {
+  display: inline-block;
+  margin: 0 0 calc(4 * var(--u));
+  padding: var(--u) calc(2 * var(--u));
+  border-left: 4px solid var(--color-teal-500);
+  background: rgba(255, 255, 255, 0.06);
+  font-size: 24px;
+  color: #fff;
+}
+.reveal section.rq .hyp {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: calc(2 * var(--u));
+}
+.reveal section.rq .h {
+  padding: calc(2 * var(--u));
+  border: 1.5px solid rgba(255, 255, 255, 0.35);
+  border-radius: 10px;
+}
+.reveal section.rq .h .k {
+  font-family: var(--font-compressed);
+  font-size: var(--t-label);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--color-teal-500);
+}
+.reveal section.rq .h .v {
+  display: block;
+  font-family: var(--font-compressed);
+  font-size: 28px;
+  font-weight: 700;
+  color: #fff;
+  margin: 2px 0 6px;
+}
+.reveal section.rq .h .s {
+  font-size: 18px;
+  line-height: 1.35;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+/* ---------- demo hand-off ---------- */
+.reveal section.demo .demo-url {
+  font-family: var(--font-mono);
+  font-size: 19px;
+  word-break: break-all;
+}
+.reveal section.demo .demo-code {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 2px calc(1.5 * var(--u));
+  border: 2px solid var(--brand);
+  border-radius: 6px;
+  background: var(--color-purple-50);
+  font-family: var(--font-mono);
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--brand);
+}
+.reveal section.demo .demo-code.is-placeholder {
+  font-family: var(--font-body);
+  font-size: 22px;
+  letter-spacing: 0;
+  font-weight: 600;
+}
+
+/* ---------- rows: decisions, drift, failure modes ---------- */
+.rows {
+  display: grid;
+  gap: 6px;
+  font-size: 19px;
+  line-height: 1.3;
+}
+.rows .r {
+  display: grid;
+  grid-template-columns: var(--cols, 1.3fr 1fr 1.2fr);
+  gap: calc(2 * var(--u));
+  align-items: baseline;
+  padding: var(--u) calc(1.5 * var(--u));
+  background: #fff;
+  border-left: 4px solid var(--color-gold-500);
+}
+.rows .r.head {
+  background: transparent;
+  border-left-color: transparent;
+  font-family: var(--font-compressed);
+  font-size: var(--t-label);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-neutral-600);
+}
+.rows .r b {
+  font-weight: 600;
+}
+.rows .r .no {
+  color: var(--color-neutral-600);
+  text-decoration: line-through;
+  text-decoration-color: rgba(196, 53, 48, 0.6);
+}
+.rows .r.ok {
+  border-left-color: #0b7560;
+}
+.rows .r.out {
+  border-left-color: #c43530;
+}
+
+/* ---------- lecture map ---------- */
+.lectures {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lectures li {
+  display: grid;
+  grid-template-columns: 44px 1fr;
+  gap: var(--u);
+  margin: 0;
+  font-size: 19px;
+  line-height: 1.3;
+}
+.lectures li span {
+  font-family: var(--font-compressed);
+  font-weight: 800;
+  color: var(--brand);
+}
+
+/* ---------- AI-use card ---------- */
+.ai-card {
+  padding: calc(3 * var(--u));
+  border: 2px solid var(--ink);
+  border-radius: 14px 10px 16px 9px;
+  background: #fff;
+  font-size: 20px;
+  line-height: 1.4;
+}
+.ai-card h3 {
+  margin: 0 0 var(--u);
+  font-family: var(--font-compressed);
+  font-size: 26px;
+  font-weight: 700;
+  text-transform: none;
+  color: var(--ink);
+}
+.ai-card ul {
+  margin: 0;
+  padding-left: 1.1em;
+}
+.ai-card li {
+  margin: 0 0 6px;
+}
+
+/* ---------- 2×2 and ladder (backups) ---------- */
+.two-by-two {
+  display: grid;
+  grid-template-columns: 120px 1fr 1fr;
+  grid-auto-rows: minmax(120px, auto);
+  gap: var(--u);
+  font-size: 19px;
+  line-height: 1.3;
+}
+.two-by-two .ax {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-compressed);
+  font-size: var(--t-label);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--brand);
+  text-align: center;
+}
+.two-by-two .ax.top {
+  min-height: 0;
+}
+.two-by-two .cell {
+  padding: calc(1.5 * var(--u));
+  background: #fff;
+  border: 1.5px solid var(--color-gold-500);
+  border-radius: 8px;
+}
+.two-by-two .cell b {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+.ladder {
+  display: grid;
+  gap: 6px;
+}
+.ladder .rung {
+  display: grid;
+  grid-template-columns: 190px 1fr;
+  gap: calc(2 * var(--u));
+  align-items: baseline;
+  padding: var(--u) calc(1.5 * var(--u));
+  background: #fff;
+  border-left: 4px solid var(--color-gold-100);
+  font-size: 19px;
+  line-height: 1.3;
+}
+.ladder .rung b {
+  font-family: var(--font-compressed);
+  font-size: 23px;
+  font-weight: 700;
+}
+.ladder .rung.here {
+  border-left-color: var(--color-teal-500);
+  background: var(--color-teal-100);
+}
+.ladder .rung .tag {
+  font-family: var(--font-compressed);
+  font-weight: 700;
+  color: #0b7560;
+}
+
+/* A vertical stack's wrapper is only a container: no slide padding or
+   surface of its own (deck.css styles every top-level section). */
+.reveal .slides > section.stack {
+  padding: 0;
+  background: none;
+}
+.reveal .slides > section.stack > section.dark {
+  background: radial-gradient(
+      circle at 84% 22%,
+      rgba(42, 210, 201, 0.14),
+      transparent 28%
+    ),
+    linear-gradient(135deg, var(--color-purple-950), var(--color-purple-900));
+  color: var(--color-white);
+}
+.reveal section.demo > .demo-url {
+  position: absolute;
+  left: 48px;
+  right: 48px;
+  bottom: 56px;
+  margin: 0;
+  padding: var(--u) calc(2 * var(--u));
+  border-left: 4px solid var(--color-teal-500);
+  background: #fff;
+  font-family: var(--font-mono);
+  font-size: 26px;
+  font-weight: 600;
+  color: var(--brand);
+}
+/* Nested (stacked) slides take focus too; no outline on the slide itself. */
+.reveal .slides > section > section:focus {
+  outline: none;
+}

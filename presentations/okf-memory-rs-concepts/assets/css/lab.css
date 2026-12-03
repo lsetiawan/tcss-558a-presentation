@@ -12,7 +12,7 @@
   --surface-2: #f2efe6;
   --ink: var(--color-neutral-900, #1a1d1f);
   --muted: #5a6679;
-  --line: #d3dae5;
+  --line: #8b95a5; /* darker than the lecture page: links must read on paper */
   --accent: var(--color-purple-700, #4b2e83);
   --msg: #9c5a00;
   --ok: #0b7560;
@@ -70,4 +70,11 @@
    messages keep their own weights. */
 .lab-host .stage circle {
   stroke-width: 3;
+}
+/* lab.js links default to col("line"), which is not in its COLORS map, so the
+   inline stroke is invalid and dropped: links drawn without a colour were
+   invisible (lecture pages too). Give them the --line colour; a valid inline
+   stroke still wins. */
+.lab-host .stage line {
+  stroke: var(--line);
 }

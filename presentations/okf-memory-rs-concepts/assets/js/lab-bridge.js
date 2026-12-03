@@ -60,6 +60,63 @@
   // scene to what it draws by the end of its slice, once, the first time its
   // slide is shown (getBBox needs a rendered slide).
   const fitted = new Set();
+  // Smallest font size, in viewBox units, that still renders at minPx once
+  // the viewBox is fitted (preserveAspectRatio meet) to a stageW × stageH box.
+  function textFloor(viewBox, stageW, stageH, minPx) {
+    if (!viewBox) return null;
+    const [, , w, h] = String(viewBox).trim().split(/\s+/).map(Number);
+    if (!(w > 0 && h > 0)) return null;
+    return minPx / Math.min(stageW / w, stageH / h);
+  }
+
+  // The font-size to set on a text whose current size is `size`, or null to
+  // leave it: only text below the floor is raised, so scene hierarchy stays.
+  function floorSize(size, floor) {
+    if (floor == null) return null;
+    const v = size == null ? 0 : Number(size);
+    return v < floor ? String(Math.round(floor * 100) / 100) : null;
+  }
+
+  // Lecture scenes were drawn for a full browser page; on the 760 px stage
+  // their 12–14 unit labels render below the deck's 17 px floor. Raise those
+  // (now and whenever a step draws more text) to read at 17 px.
+  const STAGE_W = 760;
+  const STAGE_H = 520;
+  const MIN_PX = 17;
+  function applyFloor(svg) {
+    const floor = textFloor(
+      svg.getAttribute("viewBox"),
+      STAGE_W,
+      STAGE_H,
+      MIN_PX,
+    );
+    svg.querySelectorAll("text").forEach((t) => {
+      const v = floorSize(t.getAttribute("font-size"), floor);
+      if (v !== null) t.setAttribute("font-size", v);
+    });
+  }
+  function keepFloor(svg) {
+    applyFloor(svg);
+    if (svg.__floorObserver) return;
+    const mo = new MutationObserver(() => {
+      mo.disconnect();
+      applyFloor(svg);
+      mo.observe(svg, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ["font-size"],
+      });
+    });
+    mo.observe(svg, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["font-size"],
+    });
+    svg.__floorObserver = mo;
+  }
+
   async function fitScene(id, to) {
     const api = window.Lab && window.Lab.get(id);
     const host = document.querySelector(`[data-scene="${id}"]`);
@@ -70,6 +127,7 @@
     const vb = fitViewBox(svg.getBBox(), 24);
     if (vb) {
       svg.setAttribute("viewBox", vb);
+      keepFloor(svg);
       fitted.add(id);
     }
     await api.goto(0);
@@ -136,5 +194,12 @@
     (window.DeckBoot = window.DeckBoot || []).push(initLabBridge);
   }
   if (typeof module !== "undefined")
-    module.exports = { labTarget, labPlan, labAction, fitViewBox };
+    module.exports = {
+      labTarget,
+      labPlan,
+      labAction,
+      fitViewBox,
+      textFloor,
+      floorSize,
+    };
 })();
