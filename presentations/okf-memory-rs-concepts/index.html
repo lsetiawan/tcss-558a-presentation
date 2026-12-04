@@ -135,7 +135,8 @@
               <p class="eyebrow">Motivation · The failures are real</p>
               <h2>Loss at scale</h2>
               <p class="beat" data-label="Measured · Don">
-                N upstream servers, one bundle, ten seconds of appends.
+                One upstream server per agent, one shared bundle, ten seconds of
+                appends.
               </p>
               <p class="beat fragment" data-label="Root cause · Don">
                 Nobody records what a writer <b>read</b>: concurrent looks
@@ -169,18 +170,21 @@
                 <div class="chips fragment">
                   <div class="chip">
                     <span class="id">#51</span
-                    ><span>Deleted files come back</span
+                    ><span
+                      >Forgot its last sync: every edit became a conflict</span
                     ><span class="st">fixed v0.6.1</span>
                   </div>
                   <div class="chip">
                     <span class="id">#52</span
-                    ><span>New concepts collide on index.md</span
+                    ><span>Index lists only one of two new concepts</span
                     ><span class="st">fixed v0.6.2 · our patch</span>
                   </div>
-                  <div class="chip open">
+                  <div class="chip">
                     <span class="id">#60</span
-                    ><span>Three writers: a committed edit vanishes</span
-                    ><span class="st">open in v0.7.0</span>
+                    ><span
+                      >A third writer's conflict copy overwrites the
+                      second's</span
+                    ><span class="st">fixed v0.8.0</span>
                   </div>
                 </div>
               </div>
@@ -188,30 +192,34 @@
           </div>
           <aside class="notes">
             <p>
-              A · Don: This is not a corner case. We ran N upstream okf mcp
-              servers on one bundle for ten seconds; each agent created its own
-              concept and appended to one of two shared ones. Every append was
-              acknowledged, yet 27% were missing at 4 agents, 65% at 16, 79% at
-              64, with no conflict file to recover them from.
+              A · Don: This is not a corner case. We ran one upstream okf mcp
+              server per agent on one shared bundle for ten seconds; each agent
+              created its own concept and appended to one of two shared ones.
+              Every append was acknowledged, yet 27% were missing at 4 agents,
+              65% at 16, 79% at 64, with no conflict file to recover them from.
             </p>
             <p>
               More: each bar is the share of acknowledged appends missing from
               the final bundle.
             </p>
             <p>
-              B · Don: (→) We reported three bugs upstream. #51: deletes came
-              back. #52: new concepts in one folder collided on index.md; v0.6.2
-              fixes it with a patch one of us wrote. #60: a committed edit
-              disappears among conflict copies; still open in v0.7.0. One gap
-              behind all three: the system doesn't record what a writer read, so
-              it can't tell concurrent from newer, or deleted from never
-              existed.
+              B · Don: (→) We reported three bugs upstream. #51: sync forgot
+              what it last synced, so every edit looked like a conflict. #52:
+              two new concepts in one folder, and the folder index lists only
+              one; v0.6.2 fixes it with a patch one of us wrote. #60: a third
+              writer's conflict copy overwrites the second's, so a committed
+              edit disappears; fixed in v0.8.0. One gap behind all three: the
+              system doesn't record what each writer had seen, so it can't tell
+              a concurrent change from a newer one.
             </p>
             <p>
-              More: #51: the sync engine kept its base only in memory, so
-              deletes came back. #60: three replicas edit one file, each
-              conflict copy overwrites the last at one fixed path, and a
-              committed edit disappears.
+              More: #51: the sync engine kept its last-synced state only in
+              memory, and every command is a new process, so each run acted as
+              if it had never synced. #52: both devices rewrite the folder's
+              index.md; sync keeps one and forks the other, so the index stops
+              listing a concept that exists. #60: three devices edit one file,
+              each conflict copy goes to one fixed path, and the third replaces
+              the second's.
             </p>
           </aside>
         </section>
@@ -385,11 +393,13 @@
             <p>
               B · Don: (→ ×4) Four hypotheses. H1 correctness under crashes,
               partitions and message faults. H2: most baseline conflicts are
-              false; replaying 199 real edit pairs, our merge rules settled 69%
-              of the ones the upstream hub conflicts on. H3: at 16 or more
-              agents, more of our writes survive than the baselines'. H4: the
-              bundle keeps committing while a majority of servers is up and
-              connected.
+              false. In a pre-study, replaying 199 real edit pairs from our
+              bundles as if concurrent, our merge rules settled 69% of the ones
+              the upstream hub conflicts on, so we predict at most half as many
+              conflicts need a person; the live comparison is E4, still pending.
+              H3: at 16 or more agents, more of our writes survive than the
+              baselines'. H4: the bundle keeps committing while a majority of
+              servers is up and connected.
             </p>
           </aside>
         </section>
@@ -631,8 +641,8 @@
               <span class="fragment lab-step"></span>
               <span class="fragment lab-step"></span>
               <p class="beat ours fragment" data-label="What we use · Don">
-                <b>Crash-fault</b> model; the harness injects drops, delays,
-                crashes, partitions.
+                <b>Crash-fault</b> model: crash, omission masked; timing →
+                unknown; response tested; Byzantine excluded.
               </p>
               <p class="hint">→ Crash the server</p>
             </div>
