@@ -2024,215 +2024,13 @@
         <section class="opener dark" data-part="wrap">
           <p class="eyebrow">Wrap-up</p>
           <h1 class="hero">
-            Try it, then the evidence<span class="signature-rule"></span>
+            Look back, then try it<span class="signature-rule"></span>
           </h1>
           <p class="lead">
-            Live demo, results, what changed, and what we learned
+            What changed, what we paid, every lecture, and a live demo
           </p>
           <aside class="notes">
-            <p>Don takes the demo; Cordero the decisions and conclusion.</p>
-          </aside>
-        </section>
-
-        <!-- ============================================================ DEMO -->
-        <section class="paper demo" data-lit="agents client-net cluster">
-          <div class="frame">
-            <div class="col">
-              <p class="eyebrow">Live demo · Don</p>
-              <h2>Your turn</h2>
-              <p class="beat" data-label="1 · Open">
-                The Codespace link below, on your laptop.
-              </p>
-              <p class="beat" data-label="2 · Sign in">
-                Presentation code:<br /><span class="demo-code"
-                  >given in the room</span
-                >
-              </p>
-              <p class="beat" data-label="3 · Write together">
-                Ask Copilot, then everyone edits the <b>same concept</b>.
-              </p>
-            </div>
-            <div class="stage"></div>
-          </div>
-          <p class="demo-url">
-            codespaces.new/lsetiawan/tcss-558a-presentation
-          </p>
-          <aside class="notes">
-            <p>
-              A · Don: Open the Codespace link on your laptop; it needs a GitHub
-              account with Copilot (Free works). At "Enter the presentation
-              code", type the code on screen. Your Copilot agent then talks MCP
-              to our hub: five Raft members on three AKS nodes, one per zone.
-              Read the shared demo bundle, ask it a question, then all write to
-              the same concepts at once.
-            </p>
-            <p>
-              More: the walkthrough opens on its own. The hub is a five-member
-              Raft cluster: five pods on three AKS nodes, one per zone. The
-              question is one the bundle answers from the hub.
-            </p>
-            <p>
-              B · Cordero: What to watch: every acknowledged write shows up;
-              disjoint edits merge; real overlaps come back as conflict records
-              instead of disappearing. The lit path is exactly what you're
-              using: agents → MCP over HTTPS → any member; a follower forwards
-              to the leader.
-            </p>
-            <p>
-              Presenter: open the deck as index.html?code=… to show the code;
-              without it the slide says "given in the room". Never type the code
-              into the repo. If the network fails, show the backup video or skip
-              to results.
-            </p>
-          </aside>
-        </section>
-
-        <!-- ============================================================ RESULTS -->
-        <section class="paper motive" data-state="results">
-          <div class="frame">
-            <div class="col">
-              <p class="eyebrow">Results · Measured</p>
-              <h2>Measured so far</h2>
-              <p class="beat" data-label="Correctness · Don">
-                250 runs on one hub: <b>0</b> lost, duplicated or resurrected.
-              </p>
-              <p class="beat fragment" data-label="Cost · Don">
-                At 16 and 64 agents, more of our writes <b>survive</b>.
-              </p>
-              <p class="beat fragment" data-label="Honest caveat · Don">
-                At 100 ops, shared × 16 reverses: upstream is faster.
-              </p>
-            </div>
-            <div class="stage">
-              <div class="figure">
-                <p class="fig-note">
-                  Surviving writes/s · median of 10 pairs · our single hub vs
-                  upstream okf mcp
-                </p>
-                <div class="rows" style="--cols: 170px 1fr 1fr 130px">
-                  <div class="r head">
-                    <span>Workload</span><span>Ours</span><span>Upstream</span
-                    ><span>Upstream lost</span>
-                  </div>
-                  <div class="r ok">
-                    <b>Own concept · 16</b><span>1,507</span><span>1,182</span
-                    ><span>2 / run</span>
-                  </div>
-                  <div class="r ok">
-                    <b>Own concept · 64</b><span>654</span><span>441</span
-                    ><span>20 / run</span>
-                  </div>
-                  <div class="r ok">
-                    <b>Shared · 64</b><span>974</span><span>293</span
-                    ><span>1,422 / run</span>
-                  </div>
-                  <div class="r out">
-                    <b>Shared · 16</b><span>1,675 → 1,021</span
-                    ><span>1,392 → 1,204</span><span>260 / run</span>
-                  </div>
-                </div>
-                <p class="fig-note">
-                  25 ops per agent; the red row at 100 ops · 5 seeds × 2 trials
-                </p>
-              </div>
-            </div>
-          </div>
-          <aside class="notes">
-            <p>
-              A · Don: E1 is correctness under faults. On a single hub (C₁) with
-              seeded SIGKILLs, two hub and three replica crashes, W1 seeds 1 to
-              8 lost nothing, applied nothing twice. The rollback control loses
-              153 writes, so the checker does catch loss. Across all of E2, 250
-              C₁ runs had zero lost, duplicated or resurrected writes.
-            </p>
-            <p>
-              B · Don: (→) E2 is cost. Each cell is workload × agents. W1: each
-              agent writes its own concept. W2: they share two. The number is
-              surviving writes per second: acknowledged AND in the final bundle.
-              Upstream acknowledges faster but loses writes. (→) Caveat: W2 at
-              16 agents with 100 ops per agent reverses; upstream beats us in 10
-              of 10 pairs; that cell is inconclusive for H3.
-            </p>
-            <p>
-              More: surviving writes are writes that are acknowledged AND in the
-              final bundle. Because upstream loses writes, its surviving rate
-              drops.
-            </p>
-            <p>
-              Q: Is "surviving writes" fair to upstream? It's the only rate that
-              counts a lost write as zero; raw ack rate rewards losing them.
-            </p>
-          </aside>
-        </section>
-
-        <!-- ============================================================ SCOREBOARD -->
-        <section class="paper motive">
-          <div class="frame">
-            <div class="col">
-              <p class="eyebrow">Results · Hypotheses</p>
-              <h2>Shown vs pending</h2>
-              <p class="beat" data-label="Shown · Don">
-                Crash faults on one hub; partitions need no vector clocks.
-              </p>
-              <p class="beat" data-label="Pending · Don">
-                Raft cluster under faults, failover timing, conflict rates.
-              </p>
-            </div>
-            <div class="stage">
-              <div class="figure">
-                <div class="rows" style="--cols: 56px 1.25fr 1.6fr">
-                  <div class="r head">
-                    <span></span><span>Hypothesis</span
-                    ><span>Evidence today</span>
-                  </div>
-                  <div class="r ok">
-                    <b>H1</b><span>No lost writes under faults</span
-                    ><span>Holds for crashes on one hub; cluster not run</span>
-                  </div>
-                  <div class="r">
-                    <b>H2</b><span>Most conflicts are false</span
-                    ><span>Pending: no conflict-rate run vs upstream hub</span>
-                  </div>
-                  <div class="r ok">
-                    <b>H3</b><span>Cost at 16+ agents</span
-                    ><span>3 of 4 workloads hold; one mixed</span>
-                  </div>
-                  <div class="r">
-                    <b>H4</b><span>Available with a majority</span
-                    ><span>Smoke: minority got 0 acks of 1,082</span>
-                  </div>
-                  <div class="r ok">
-                    <b>Part.</b><span>Need vector clocks?</span
-                    ><span>No: 0 avoidable conflicts, 27 cells</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-          <aside class="notes">
-            <p>
-              A · Don: Where each hypothesis stands. H1 holds for crash faults
-              on the single hub; the Raft cluster and network faults aren't run
-              yet. H2 is untested: we have no conflict-rate comparison against
-              the upstream hub. H3: three of four cells hold. H4: only a smoke
-              test: with the leader isolated, the minority side acknowledged 0
-              of 1,082 writes.
-            </p>
-            <p>
-              More: H4's control bypasses the quorum and acknowledges 36,081, so
-              the metric works.
-            </p>
-            <p>
-              B · Don: E3, the partition sweep, is done: 27 cells plus 4
-              controls, five seeds, zero safety violations, and a median of zero
-              conflicts that vector clocks would have avoided. So we didn't
-              build them: the data picked the simpler design. Status is tracked
-              in okf-memory-rs issue #95.
-            </p>
-            <p>
-              Q: Why claim anything before the cluster runs? We don't: the
-              cluster rows say pending. What's measured is the single hub.
-            </p>
+            <p>Cordero takes the decisions; Don the demo; both close.</p>
           </aside>
         </section>
 
@@ -2412,77 +2210,280 @@
           </aside>
         </section>
 
-        <!-- ============================================================ CONCLUSION + AI -->
-        <section class="paper motive">
+        <!-- ============================================================ DEMO -->
+        <section class="paper demo" data-lit="agents client-net cluster">
           <div class="frame">
             <div class="col">
-              <p class="eyebrow">Conclusion</p>
-              <h2>What we learned</h2>
-              <p class="beat" data-label="Cordero">
-                Ordering every write at one place made loss <b>checkable</b>.
+              <p class="eyebrow">Live demo · Don</p>
+              <h2>Your turn</h2>
+              <p class="beat" data-label="1 · Open">
+                The Codespace link below, on your laptop.
               </p>
-              <p class="beat fragment" data-label="Don">
-                No design is free: we traded hot-bundle throughput for safety.
+              <p class="beat" data-label="2 · Sign in">
+                Presentation code:<br /><span class="demo-code"
+                  >given in the room</span
+                >
               </p>
-              <p class="beat fragment" data-label="Next">
-                Run the cluster under faults; measure conflicts against
-                upstream.
+              <p class="beat" data-label="3 · Write together">
+                Ask Copilot, then everyone edits the <b>same concept</b>.
               </p>
             </div>
-            <div class="stage">
-              <div class="figure">
-                <div class="ai-card">
-                  <h3>How we used AI</h3>
-                  <ul>
-                    <li>
-                      <b>Claude Code</b> helped draft and redesign the proposal.
-                    </li>
-                    <li>
-                      <b>Claude Code</b> and <b>Codex</b> built code we reviewed
-                      and tested.
-                    </li>
-                    <li>
-                      This deck: Claude built it, Codex reviewed it, we checked
-                      every claim.
-                    </li>
-                  </ul>
-                </div>
-              </div>
-            </div>
+            <div class="stage"></div>
           </div>
+          <p class="demo-url">
+            codespaces.new/lsetiawan/tcss-558a-presentation
+          </p>
           <aside class="notes">
             <p>
-              A · Cordero: What we take away. Putting one sequencer in front of
-              every bundle didn't just stop lost writes; it made "lost" a thing
-              a checker can count. (→)
+              A · Don: Open the Codespace link on your laptop; it needs a GitHub
+              account with Copilot (Free works). At "Enter the presentation
+              code", type the code on screen. Your Copilot agent then talks MCP
+              to our hub: five Raft members on three AKS nodes, one per zone.
+              Read the shared demo bundle, ask it a question, then all write to
+              the same concepts at once.
             </p>
             <p>
-              B · Don: No strategy is free. We gave up hot-bundle throughput and
-              a quorum round per read to get safety. (→) Next: the full E1 and
-              E5 runs on the Raft cluster with network faults, and the E4
-              conflict-rate comparison against the upstream hub. On AI: we used
-              Claude Code and Codex throughout, as the card says, and we
-              reviewed and tested everything they produced.
+              More: the walkthrough opens on its own. The hub is a five-member
+              Raft cluster: five pods on three AKS nodes, one per zone. The
+              question is one the bundle answers from the hub.
+            </p>
+            <p>
+              B · Cordero: What to watch: every acknowledged write shows up;
+              disjoint edits merge; real overlaps come back as conflict records
+              instead of disappearing. The lit path is exactly what you're
+              using: agents → MCP over HTTPS → any member; a follower forwards
+              to the leader.
+            </p>
+            <p>
+              Presenter: open the deck as index.html?code=… to show the code;
+              without it the slide says "given in the room". Never type the code
+              into the repo. If the network fails, show the backup video or go
+              to the results backups (→, then ↓).
             </p>
           </aside>
         </section>
 
         <section class="stack">
-          <!-- ============================================================ QUESTIONS -->
-          <section class="title dark" data-state="questions">
-            <p class="eyebrow">Thank you</p>
-            <h1 class="hero">Questions?<span class="signature-rule"></span></h1>
-            <p class="lead">
-              okf-memory-rs · Cordero Core · Don Setiawan · backups: press ↓
-            </p>
+          <!-- ============================================================ CONCLUSION + AI + QUESTIONS -->
+          <section class="paper motive" data-state="questions">
+            <div class="frame">
+              <div class="col">
+                <p class="eyebrow">What we learned</p>
+                <h2>Questions?</h2>
+                <p class="beat" data-label="Cordero">
+                  Ordering every write at one place made loss <b>checkable</b>.
+                </p>
+                <p class="beat fragment" data-label="Don">
+                  No design is free: we traded hot-bundle throughput for safety.
+                </p>
+                <p class="beat fragment" data-label="Next">
+                  Run the cluster under faults; measure conflicts against
+                  upstream.
+                </p>
+                <p class="hint">Thank you · backups: press ↓</p>
+              </div>
+              <div class="stage">
+                <div class="figure">
+                  <div class="ai-card">
+                    <h3>How we used AI</h3>
+                    <ul>
+                      <li>
+                        <b>Claude Code</b> helped draft and redesign the
+                        proposal.
+                      </li>
+                      <li>
+                        <b>Claude Code</b> and <b>Codex</b> built code we
+                        reviewed and tested.
+                      </li>
+                      <li>
+                        This deck: Claude built it, Codex reviewed it, we
+                        checked every claim.
+                      </li>
+                    </ul>
+                  </div>
+                </div>
+              </div>
+            </div>
             <aside class="notes">
               <p>
-                Backups (↓ from here): distributed vs parallel · sync/async ×
+                A · Cordero: What we take away. Putting one sequencer in front
+                of every bundle didn't just stop lost writes; it made "lost" a
+                thing a checker can count. (→)
+              </p>
+              <p>
+                B · Don: No strategy is free. We gave up hot-bundle throughput
+                and a quorum round per read to get safety. (→) Next: the full E1
+                and E5 runs on the Raft cluster with network faults, and the E4
+                conflict-rate comparison against the upstream hub. On AI: we
+                used Claude Code and Codex throughout, as the card says, and we
+                reviewed and tested everything they produced.
+              </p>
+              <p>
+                Backups (↓ from here): results measured · hypotheses shown vs
+                pending · distributed vs parallel · sync/async ×
                 transient/persistent · the consistency ladder · five failure
                 modes · CAP and PACELC · 2PC vs Raft · vector clocks.
               </p>
             </aside>
           </section>
+
+          <!-- ============================================================ BACKUP · RESULTS -->
+          <section class="paper motive" data-state="results">
+            <div class="frame">
+              <div class="col">
+                <p class="eyebrow">Backup · Results · Measured</p>
+                <h2>Measured so far</h2>
+                <p class="beat" data-label="Correctness · Don">
+                  250 runs on one hub: <b>0</b> lost, duplicated or resurrected.
+                </p>
+                <p class="beat fragment" data-label="Cost · Don">
+                  At 16 and 64 agents, more of our writes <b>survive</b>.
+                </p>
+                <p class="beat fragment" data-label="Honest caveat · Don">
+                  At 100 ops, shared × 16 reverses: upstream is faster.
+                </p>
+              </div>
+              <div class="stage">
+                <div class="figure">
+                  <p class="fig-note">
+                    Surviving writes/s · median of 10 pairs · our single hub vs
+                    upstream okf mcp
+                  </p>
+                  <div class="rows" style="--cols: 170px 1fr 1fr 130px">
+                    <div class="r head">
+                      <span>Workload</span><span>Ours</span><span>Upstream</span
+                      ><span>Upstream lost</span>
+                    </div>
+                    <div class="r ok">
+                      <b>Own concept · 16</b><span>1,507</span><span>1,182</span
+                      ><span>2 / run</span>
+                    </div>
+                    <div class="r ok">
+                      <b>Own concept · 64</b><span>654</span><span>441</span
+                      ><span>20 / run</span>
+                    </div>
+                    <div class="r ok">
+                      <b>Shared · 64</b><span>974</span><span>293</span
+                      ><span>1,422 / run</span>
+                    </div>
+                    <div class="r out">
+                      <b>Shared · 16</b><span>1,675 → 1,021</span
+                      ><span>1,392 → 1,204</span><span>260 / run</span>
+                    </div>
+                  </div>
+                  <p class="fig-note">
+                    25 ops per agent; the red row at 100 ops · 5 seeds × 2
+                    trials
+                  </p>
+                </div>
+              </div>
+            </div>
+            <aside class="notes">
+              <p>
+                A · Don: E1 is correctness under faults. On a single hub (C₁)
+                with seeded SIGKILLs, two hub and three replica crashes, W1
+                seeds 1 to 8 lost nothing, applied nothing twice. The rollback
+                control loses 153 writes, so the checker does catch loss. Across
+                all of E2, 250 C₁ runs had zero lost, duplicated or resurrected
+                writes.
+              </p>
+              <p>
+                B · Don: (→) E2 is cost. Each cell is workload × agents. W1:
+                each agent writes its own concept. W2: they share two. The
+                number is surviving writes per second: acknowledged AND in the
+                final bundle. Upstream acknowledges faster but loses writes. (→)
+                Caveat: W2 at 16 agents with 100 ops per agent reverses;
+                upstream beats us in 10 of 10 pairs; that cell is inconclusive
+                for H3.
+              </p>
+              <p>
+                More: surviving writes are writes that are acknowledged AND in
+                the final bundle. Because upstream loses writes, its surviving
+                rate drops.
+              </p>
+              <p>
+                Q: Is "surviving writes" fair to upstream? It's the only rate
+                that counts a lost write as zero; raw ack rate rewards losing
+                them.
+              </p>
+            </aside>
+          </section>
+
+          <!-- ============================================================ BACKUP · SCOREBOARD -->
+          <section class="paper motive">
+            <div class="frame">
+              <div class="col">
+                <p class="eyebrow">Backup · Results · Hypotheses</p>
+                <h2>Shown vs pending</h2>
+                <p class="beat" data-label="Shown · Don">
+                  Crash faults on one hub; partitions need no vector clocks.
+                </p>
+                <p class="beat" data-label="Pending · Don">
+                  Raft cluster under faults, failover timing, conflict rates.
+                </p>
+              </div>
+              <div class="stage">
+                <div class="figure">
+                  <div class="rows" style="--cols: 56px 1.25fr 1.6fr">
+                    <div class="r head">
+                      <span></span><span>Hypothesis</span
+                      ><span>Evidence today</span>
+                    </div>
+                    <div class="r ok">
+                      <b>H1</b><span>No lost writes under faults</span
+                      ><span
+                        >Holds for crashes on one hub; cluster not run</span
+                      >
+                    </div>
+                    <div class="r">
+                      <b>H2</b><span>Most conflicts are false</span
+                      ><span
+                        >Pending: no conflict-rate run vs upstream hub</span
+                      >
+                    </div>
+                    <div class="r ok">
+                      <b>H3</b><span>Cost at 16+ agents</span
+                      ><span>3 of 4 workloads hold; one mixed</span>
+                    </div>
+                    <div class="r">
+                      <b>H4</b><span>Available with a majority</span
+                      ><span>Smoke: minority got 0 acks of 1,082</span>
+                    </div>
+                    <div class="r ok">
+                      <b>Part.</b><span>Need vector clocks?</span
+                      ><span>No: 0 avoidable conflicts, 27 cells</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <aside class="notes">
+              <p>
+                A · Don: Where each hypothesis stands. H1 holds for crash faults
+                on the single hub; the Raft cluster and network faults aren't
+                run yet. H2 is untested: we have no conflict-rate comparison
+                against the upstream hub. H3: three of four cells hold. H4: only
+                a smoke test: with the leader isolated, the minority side
+                acknowledged 0 of 1,082 writes.
+              </p>
+              <p>
+                More: H4's control bypasses the quorum and acknowledges 36,081,
+                so the metric works.
+              </p>
+              <p>
+                B · Don: E3, the partition sweep, is done: 27 cells plus 4
+                controls, five seeds, zero safety violations, and a median of
+                zero conflicts that vector clocks would have avoided. So we
+                didn't build them: the data picked the simpler design. Status is
+                tracked in okf-memory-rs issue #95.
+              </p>
+              <p>
+                Q: Why claim anything before the cluster runs? We don't: the
+                cluster rows say pending. What's measured is the single hub.
+              </p>
+            </aside>
+          </section>
+
           <!-- ============================================================ BACKUP · DISTRIBUTED VS PARALLEL -->
           <section
             class="paper backup"

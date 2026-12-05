@@ -44,17 +44,17 @@ pixi run presentation-pdf okf-memory-rs-concepts
 | 24    | Part III opener (L5–L6)                                                                                                                        | —                | —                                 |
 | 25–30 | Replication, consistency, quorums, 2f+1, recovery, fault testing                                                                               | alternating      | per slide                         |
 | 31    | Wrap-up opener                                                                                                                                 | —                | —                                 |
-| 32    | Live demo: Codespace + code                                                                                                                    | Don / Cordero    | agents client-net cluster         |
-| 33–34 | Results measured; hypotheses shown vs pending                                                                                                  | Don              | —                                 |
-| 35–36 | What changed from the proposal; what we paid                                                                                                   | Cordero / Don    | —                                 |
-| 37–38 | Every lecture; conclusion and AI use                                                                                                           | both             | all / —                           |
-| 39    | Questions (↓ for backups)                                                                                                                      | both             | —                                 |
-| 40–46 | Backups: distributed vs parallel, sync/async × transient/persistent, consistency ladder, five failures, CAP/PACELC, 2PC vs Raft, vector clocks | —                | —                                 |
+| 32–33 | What changed from the proposal; what we paid                                                                                                   | Cordero / Don    | —                                 |
+| 34    | Every lecture                                                                                                                                  | both             | all                               |
+| 35    | Live demo: Codespace + code                                                                                                                    | Don / Cordero    | agents client-net cluster         |
+| 36    | What we learned, AI use and questions (↓ for backups)                                                                                          | both             | —                                 |
+| 37–38 | Backups: results measured; hypotheses shown vs pending                                                                                         | Don              | —                                 |
+| 39–45 | Backups: distributed vs parallel, sync/async × transient/persistent, consistency ladder, five failures, CAP/PACELC, 2PC vs Raft, vector clocks | —                | —                                 |
 
 ## If time runs short
 
 Drop in this order, saying the one line in the notes instead: 16 (no gossip), 13
-(scalability), 10 (transparency). The demo falls back to slide 33 (results) if
+(scalability), 10 (transparency). The demo falls back to slide 37 (results) if
 the network fails.
 
 ## Diagram
@@ -75,5 +75,5 @@ to highlight.
 ```bash
 pixi run -e presentation deck-test      # unit tests
 pixi run -e presentation deck-check     # slide contract, lit parts, lab scenes, no code
-pixi run -e presentation visual-review okf-memory-rs-concepts --slides=1-46
+pixi run -e presentation visual-review okf-memory-rs-concepts --slides=1-45
 ```
