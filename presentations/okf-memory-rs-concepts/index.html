@@ -684,6 +684,12 @@
               Q: Is 140 writes/s per server? Per hot bundle on one SQLite hub;
               other bundles add their own.
             </p>
+            <p>
+              Q: Administrative scalability? Spanning many independent
+              organizations, where trust, policy and management don't cross
+              boundaries (email, DNS, shared grids). We don't address it: one
+              owner runs each deployment and members are trusted behind mTLS.
+            </p>
           </aside>
         </section>
         <!-- ============================================================ 06 RPC, SYNC/ASYNC, TRANSIENT/PERSISTENT -->
@@ -1542,6 +1548,13 @@
             <p>
               Q: PACELC for you? PC/EC; only the offline replica leans to
               availability.
+            </p>
+            <p>
+              Q: What do CP and PC/EC mean? CAP is the partition case: refuse
+              (consistency) or answer anyway (availability). We refuse: the
+              minority side acknowledged 0 of 1,082 writes. PACELC adds "else":
+              PC, the minority refuses; EC, with no split we still pay a quorum
+              round per commit and per ReadIndex read, not leader leases.
             </p>
           </aside>
         </section>
