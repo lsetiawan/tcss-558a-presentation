@@ -430,6 +430,21 @@
   margin: 0 0 6px;
 }
 
+/* On a dark (purple) slide the card follows the deck's dark-card treatment */
+.reveal section.dark .ai-card {
+  max-width: 720px;
+  margin-top: calc(4 * var(--u));
+  background: rgba(26, 0, 56, 0.7);
+  border-color: rgba(42, 210, 201, 0.35);
+  color: var(--color-white);
+}
+.reveal section.dark .ai-card h3 {
+  color: var(--color-white);
+}
+.reveal section.dark .ai-card li {
+  font-size: 20px;
+}
+
 /* ---------- 2×2 and ladder (backups) ---------- */
 .two-by-two {
   display: grid;

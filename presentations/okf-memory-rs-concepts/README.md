@@ -43,11 +43,11 @@ pixi run presentation-pdf okf-memory-rs-concepts
 | 18–23 | Clocks, order, logical clocks, conflicts, mutual exclusion, leader election                                                                    | alternating      | per slide                         |
 | 24    | Part III opener (L5–L6)                                                                                                                        | —                | —                                 |
 | 25–30 | Replication, consistency, quorums, 2f+1, recovery, fault testing                                                                               | alternating      | per slide                         |
-| 31    | Wrap-up opener                                                                                                                                 | —                | —                                 |
-| 32–33 | What changed from the proposal; what we paid                                                                                                   | Cordero / Don    | —                                 |
-| 34    | Every lecture                                                                                                                                  | both             | all                               |
+| 31    | Every lecture                                                                                                                                  | both             | all                               |
+| 32    | Wrap-up opener                                                                                                                                 | —                | —                                 |
+| 33–34 | What changed from the proposal; what we paid                                                                                                   | Cordero / Don    | —                                 |
 | 35    | Live demo: Codespace + code                                                                                                                    | Don / Cordero    | agents client-net cluster         |
-| 36    | What we learned, AI use and questions (↓ for backups)                                                                                          | both             | —                                 |
+| 36    | Questions and AI use (↓ for backups)                                                                                                           | both             | —                                 |
 | 37–38 | Backups: results measured; hypotheses shown vs pending                                                                                         | Don              | —                                 |
 | 39–45 | Backups: distributed vs parallel, sync/async × transient/persistent, consistency ladder, five failures, CAP/PACELC, 2PC vs Raft, vector clocks | —                | —                                 |
 

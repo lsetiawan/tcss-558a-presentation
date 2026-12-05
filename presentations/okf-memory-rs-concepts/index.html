@@ -2020,15 +2020,55 @@
             </p>
           </aside>
         </section>
+        <!-- ============================================================ COURSE MAP -->
+        <section class="paper motive" data-lit="all">
+          <div class="frame">
+            <div class="col">
+              <p class="eyebrow">Course map</p>
+              <h2>Every lecture</h2>
+              <ul class="lectures">
+                <li>
+                  <span>L1</span>Hybrid style; five failure modes; timeouts
+                </li>
+                <li>
+                  <span>L2</span>Sync RPC, persistent queue; exactly-once effect
+                </li>
+                <li>
+                  <span>L3</span>Sequence numbers, not clocks; conflicts kept
+                </li>
+                <li>
+                  <span>L4</span>Central sequencer, no locks; Raft election
+                </li>
+                <li>
+                  <span>L5</span>Majority replication; linearizable via
+                  ReadIndex
+                </li>
+                <li>
+                  <span>L6</span>2f + 1 consensus; snapshots; fault harness
+                </li>
+              </ul>
+            </div>
+            <div class="stage"></div>
+          </div>
+          <aside class="notes">
+            <p>
+              A · Cordero: Six lectures, one system. Each line is one slide from
+              the talk; together they light the whole diagram.
+            </p>
+            <p>
+              B · Don: If you want to go back to any of them, name the lecture
+              and we'll jump there.
+            </p>
+          </aside>
+        </section>
+
         <!-- ============================================================ WRAP-UP OPENER -->
         <section class="opener dark" data-part="wrap">
           <p class="eyebrow">Wrap-up</p>
           <h1 class="hero">
             Look back, then try it<span class="signature-rule"></span>
           </h1>
-          <p class="lead">
-            What changed, what we paid, every lecture, and a live demo
-          </p>
+          <p class="lead">What changed, what we paid, and a live demo</p>
           <aside class="notes">
             <p>Cordero takes the decisions; Don the demo; both close.</p>
           </aside>
@@ -2168,48 +2208,6 @@
           </aside>
         </section>
 
-        <!-- ============================================================ COURSE MAP -->
-        <section class="paper motive" data-lit="all">
-          <div class="frame">
-            <div class="col">
-              <p class="eyebrow">Course map</p>
-              <h2>Every lecture</h2>
-              <ul class="lectures">
-                <li>
-                  <span>L1</span>Hybrid style; five failure modes; timeouts
-                </li>
-                <li>
-                  <span>L2</span>Sync RPC, persistent queue; exactly-once effect
-                </li>
-                <li>
-                  <span>L3</span>Sequence numbers, not clocks; conflicts kept
-                </li>
-                <li>
-                  <span>L4</span>Central sequencer, no locks; Raft election
-                </li>
-                <li>
-                  <span>L5</span>Majority replication; linearizable via
-                  ReadIndex
-                </li>
-                <li>
-                  <span>L6</span>2f + 1 consensus; snapshots; fault harness
-                </li>
-              </ul>
-            </div>
-            <div class="stage"></div>
-          </div>
-          <aside class="notes">
-            <p>
-              A · Cordero: Six lectures, one system. Each line is one slide from
-              the talk; together they light the whole diagram.
-            </p>
-            <p>
-              B · Don: If you want to go back to any of them, name the lecture
-              and we'll jump there.
-            </p>
-          </aside>
-        </section>
-
         <!-- ============================================================ DEMO -->
         <section class="paper demo" data-lit="agents client-net cluster">
           <div class="frame">
@@ -2264,56 +2262,39 @@
         </section>
 
         <section class="stack">
-          <!-- ============================================================ CONCLUSION + AI + QUESTIONS -->
-          <section class="paper motive" data-state="questions">
-            <div class="frame">
-              <div class="col">
-                <p class="eyebrow">What we learned</p>
-                <h2>Questions?</h2>
-                <p class="beat" data-label="Cordero">
-                  Ordering every write at one place made loss <b>checkable</b>.
-                </p>
-                <p class="beat fragment" data-label="Don">
-                  No design is free: we traded hot-bundle throughput for safety.
-                </p>
-                <p class="beat fragment" data-label="Next">
-                  Run the cluster under faults; measure conflicts against
-                  upstream.
-                </p>
-                <p class="hint">Thank you · backups: press ↓</p>
-              </div>
-              <div class="stage">
-                <div class="figure">
-                  <div class="ai-card">
-                    <h3>How we used AI</h3>
-                    <ul>
-                      <li>
-                        <b>Claude Code</b> helped draft and redesign the
-                        proposal.
-                      </li>
-                      <li>
-                        <b>Claude Code</b> and <b>Codex</b> built code we
-                        reviewed and tested.
-                      </li>
-                      <li>
-                        This deck: Claude built it, Codex reviewed it, we
-                        checked every claim.
-                      </li>
-                    </ul>
-                  </div>
-                </div>
-              </div>
+          <!-- ============================================================ QUESTIONS + AI -->
+          <section class="title dark" data-state="questions">
+            <p class="eyebrow">Thank you</p>
+            <h1 class="hero">Questions?<span class="signature-rule"></span></h1>
+            <p class="lead">
+              okf-memory-rs · Cordero Core · Don Setiawan · backups: press ↓
+            </p>
+            <div class="ai-card">
+              <h3>How we used AI</h3>
+              <ul>
+                <li>
+                  <b>Claude Code</b> helped draft and redesign the proposal.
+                </li>
+                <li>
+                  <b>Claude Code</b> and <b>Codex</b> built code we reviewed and
+                  tested.
+                </li>
+                <li>
+                  This deck: Claude built it, Codex reviewed it, we checked
+                  every claim.
+                </li>
+              </ul>
             </div>
             <aside class="notes">
               <p>
                 A · Cordero: What we take away. Putting one sequencer in front
                 of every bundle didn't just stop lost writes; it made "lost" a
-                thing a checker can count. (→)
+                thing a checker can count.
               </p>
               <p>
                 B · Don: No strategy is free. We gave up hot-bundle throughput
-                and a quorum round per read to get safety. (→) Next: the full E1
-                and E5 runs on the Raft cluster with network faults, and the E4
+                and a quorum round per read to get safety. Next: the full E1 and
+                E5 runs on the Raft cluster with network faults, and the E4
                 conflict-rate comparison against the upstream hub. On AI: we
                 used Claude Code and Codex throughout, as the card says, and we
                 reviewed and tested everything they produced.
